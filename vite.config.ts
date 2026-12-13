@@ -33,6 +33,9 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    worker: {
+      format: 'es',
+    },
     build: {
       sourcemap: false,
       rollupOptions: {

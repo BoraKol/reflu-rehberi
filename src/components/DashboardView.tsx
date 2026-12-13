@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { LogIn, Plus } from 'lucide-react';
-import { computeSleepGapComparison } from '../engine/correlationEngine';
+import { useDashboardAnalytics } from '../hooks/useWorkerAnalytics';
 import { getTodayLocalDateStr } from '../lib/time';
 import {
   SYMPTOM_CATALOG,
@@ -195,17 +195,15 @@ export const DashboardView = memo(function DashboardView({
   onOpenAuth,
 }: DashboardViewProps) {
   const todayStr = useMemo(() => getTodayLocalDateStr(), []);
-  const todayLogsCount = useMemo(() => {
-    let count = 0;
-    for (let i = 0; i < logs.length; i++) {
-      if (logs[i].dateStr === todayStr) count += 1;
-    }
-    return count;
-  }, [logs, todayStr]);
+  const currentHour = useMemo(() => new Date().getHours(), []);
+  const {
+    engagement: dashboardEngagement,
+    sleepGap: sleepStats,
+    todayLogsCount,
+  } = useDashboardAnalytics(logs, todayStr, currentHour);
 
   const recentLogs = useMemo(() => logs.slice(0, 5), [logs]);
   const latestAssessment = assessments[0] ?? null;
-  const sleepStats = useMemo(() => computeSleepGapComparison(logs), [logs]);
 
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -227,6 +225,7 @@ export const DashboardView = memo(function DashboardView({
       <DailyRhythmPanel
         logs={logs}
         todayStr={todayStr}
+        precomputedSnapshot={dashboardEngagement}
         onNavigate={onNavigate}
         onStartPromptedLog={onStartPromptedLog}
       />

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Camera, Check, CheckCircle2, Loader2, X } from 'lucide-react';
 import {
   buildLogSaveFeedback,
@@ -137,9 +137,10 @@ export const QuickLoggerView = memo(function QuickLoggerView({
     return () => window.clearTimeout(timer);
   }, [initialPromptText, onConsumePromptText]);
 
+  const deferredRawText = useDeferredValue(rawText);
   const liveRedFlag: RedFlagDetectionResult = useMemo(
-    () => detectRedFlags(rawText),
-    [rawText]
+    () => detectRedFlags(deferredRawText),
+    [deferredRawText]
   );
 
   const handlePhotoChange = useCallback(
@@ -328,10 +329,13 @@ export const QuickLoggerView = memo(function QuickLoggerView({
       return;
     }
 
+    // Always evaluate exact latest rawText synchronously before persisting
+    const exactRedFlag = detectRedFlags(rawText);
+
     if (
       draftFoods.length === 0 &&
       draftSymptoms.length === 0 &&
-      !liveRedFlag.hasRedFlag &&
+      !exactRedFlag.hasRedFlag &&
       !rawText.trim()
     ) {
       const msg = 'Kaydetmek için en az bir besin, belirti veya gözlem notu ekleyin.';
@@ -370,7 +374,7 @@ export const QuickLoggerView = memo(function QuickLoggerView({
       bedtimeHHMM: draftBedtime || undefined,
       mealToSleepMinutes: gapMins,
       isLateMeal: isLate && draftFoods.length > 0,
-      redFlag: liveRedFlag.hasRedFlag ? liveRedFlag : undefined,
+      redFlag: exactRedFlag.hasRedFlag ? exactRedFlag : undefined,
       source: draftSource,
       notesSummary: draftNotes || undefined,
     };
@@ -384,7 +388,7 @@ export const QuickLoggerView = memo(function QuickLoggerView({
       setIsSaving(false);
     }
 
-    const hadFlag = liveRedFlag.hasRedFlag;
+    const hadFlag = exactRedFlag.hasRedFlag;
     setRawText('');
     clearPhoto(true);
     setDraftFoods([]);
@@ -425,7 +429,6 @@ export const QuickLoggerView = memo(function QuickLoggerView({
     onOpenAuth,
     draftFoods,
     draftSymptoms,
-    liveRedFlag,
     rawText,
     draftBedtime,
     draftTime,

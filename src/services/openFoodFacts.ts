@@ -1,5 +1,5 @@
-import { scanIngredientsForTriggers } from '../engine/triggerEngine';
 import type { OpenFoodFactsProduct } from '../types/reflux';
+import { scanIngredientsBatchInWorker } from '../workers/analyticsWorkerClient';
 
 interface RawOffProduct {
   code?: string;
@@ -55,23 +55,28 @@ function writeCache(key: string, result: SearchProductsResult): void {
   searchCache.set(key, { result, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
+export function clearOpenFoodFactsCache(): void {
+  searchCache.clear();
+}
+
 /**
- * SECURITY: only allow HTTPS image URLs from trusted OpenFoodFacts domains
- * (prevents javascript:, data:, or tracking-pixel injection from third-party fields).
+ * SECURITY: only allow HTTPS image URLs from exact OpenFoodFacts domains
+ * (prevents javascript:, data:, tracking-pixel, or evil-openfoodfacts.org spoofing).
  */
-function sanitizeOffImageUrl(url: string | undefined): string | null {
+export function sanitizeOffImageUrl(url: string | undefined): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:') return null;
-    if (!parsed.hostname.endsWith('openfoodfacts.org')) return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'openfoodfacts.org' && !host.endsWith('.openfoodfacts.org')) return null;
     return parsed.toString();
   } catch {
     return null;
   }
 }
 
-function mapRawOffProduct(raw: RawOffProduct): OpenFoodFactsProduct {
+function extractBaseOffProduct(raw: RawOffProduct) {
   const productName = (raw.product_name_tr || raw.product_name || 'İsimsiz Ürün').trim();
   const brands = (raw.brands || 'Marka bilgisi yok').trim();
   const ingredientsText =
@@ -88,8 +93,6 @@ function mapRawOffProduct(raw: RawOffProduct): OpenFoodFactsProduct {
       ? Number(fatRaw)
       : null;
 
-  const { triggers, highFatFlag } = scanIngredientsForTriggers(ingredientsText, fat100g);
-
   return {
     code: String(raw.code || ''),
     productName,
@@ -97,10 +100,27 @@ function mapRawOffProduct(raw: RawOffProduct): OpenFoodFactsProduct {
     ingredientsText,
     fat100g,
     imageUrl: sanitizeOffImageUrl(raw.image_front_small_url || raw.image_small_url),
-    triggers,
-    highFatFlag,
-    ingredientsMissing: !ingredientsText,
   };
+}
+
+/** Offloads ingredient trigger scanning across all products to the dedicated Web Worker. */
+async function mapRawOffProductsOffThread(
+  rawProducts: RawOffProduct[]
+): Promise<OpenFoodFactsProduct[]> {
+  if (rawProducts.length === 0) return [];
+  const extracted = rawProducts.map(extractBaseOffProduct);
+  const scanned = await scanIngredientsBatchInWorker(
+    extracted.map((p) => ({
+      ingredientsText: p.ingredientsText,
+      fat100g: p.fat100g,
+    }))
+  );
+  return extracted.map((base, idx) => ({
+    ...base,
+    triggers: scanned[idx]?.triggers ?? [],
+    highFatFlag: scanned[idx]?.highFatFlag ?? false,
+    ingredientsMissing: !base.ingredientsText,
+  }));
 }
 
 export function isLikelyBarcode(query: string): boolean {
@@ -152,8 +172,9 @@ export async function searchPackagedProducts(
           error: `"${cleaned}" barkoduyla eşleşen resmi bir ürün kaydı bulunamadı.`,
         };
       }
+      const products = await mapRawOffProductsOffThread([{ ...data.product, code: cleaned }]);
       const result: SearchProductsResult = {
-        products: [mapRawOffProduct({ ...data.product, code: cleaned })],
+        products,
         mode,
       };
       writeCache(cacheKey, result);
@@ -173,9 +194,8 @@ export async function searchPackagedProducts(
     }
     const data = await res.json();
     const rawProducts: RawOffProduct[] = Array.isArray(data.products) ? data.products : [];
-    const mapped = rawProducts
-      .filter((p) => Boolean(p.product_name_tr || p.product_name))
-      .map(mapRawOffProduct);
+    const validProducts = rawProducts.filter((p) => Boolean(p.product_name_tr || p.product_name));
+    const mapped = await mapRawOffProductsOffThread(validProducts);
 
     const result: SearchProductsResult = { products: mapped, mode };
     writeCache(cacheKey, result);

@@ -31,12 +31,8 @@ import {
   type TrendAxisFilter,
   type TrendRangeOption,
 } from '../engine/chartWindow';
-import {
-  computeDailyTrends,
-  computePersonalPatterns,
-  computeSleepGapComparison,
-  MIN_SAMPLE_SIZE,
-} from '../engine/correlationEngine';
+import { MIN_SAMPLE_SIZE } from '../engine/correlationEngine';
+import { useDetectiveAnalytics } from '../hooks/useWorkerAnalytics';
 import type {
   ActiveTab,
   AppPersistedState,
@@ -577,16 +573,8 @@ export const DetectiveView = memo(function DetectiveView({
   const [patternLimit, setPatternLimit] = useState(INITIAL_PATTERN_LIMIT);
   const [, startTransition] = useTransition();
 
-  const { observedPatterns, pendingPatterns } = useMemo(() => {
-    const all = computePersonalPatterns(logs);
-    const observed: PersonalPattern[] = [];
-    const pending: PersonalPattern[] = [];
-    for (let i = 0; i < all.length; i++) {
-      if (all[i].meetsMinSample) observed.push(all[i]);
-      else pending.push(all[i]);
-    }
-    return { observedPatterns: observed, pendingPatterns: pending };
-  }, [logs]);
+  const { data: analytics } = useDetectiveAnalytics(logs, trendRange);
+  const { observedPatterns, pendingPatterns, dailyTrends, sleepGap } = analytics;
 
   const visibleObservedPatterns = useMemo(
     () => observedPatterns.slice(0, patternLimit),
@@ -597,13 +585,6 @@ export const DetectiveView = memo(function DetectiveView({
     () => pendingPatterns.slice(0, 9),
     [pendingPatterns]
   );
-
-  const dailyTrends = useMemo(
-    () => computeDailyTrends(logs, trendRange),
-    [logs, trendRange]
-  );
-
-  const sleepGap = useMemo(() => computeSleepGapComparison(logs), [logs]);
 
   const handleTogglePattern = useCallback((id: string) => {
     setExpandedPatternId((prev) => (prev === id ? null : id));

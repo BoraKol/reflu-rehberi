@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -11,7 +12,7 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { createId } from '../lib/id';
 import { sortByTimestampDesc } from '../lib/time';
 import type { AssessmentRecord, RefluxLogEntry, SleepShieldState } from '../types/reflux';
@@ -47,6 +48,8 @@ export interface HealthDataRepository {
 }
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+const MAX_LOGS_SUBSCRIPTION = 500;
+const MAX_ASSESSMENTS_SUBSCRIPTION = 100;
 
 function sanitizeDocId(prefix: string, rawId?: string): string {
   return rawId && SAFE_ID_REGEX.test(rawId) ? rawId : createId(prefix);
@@ -54,6 +57,18 @@ function sanitizeDocId(prefix: string, rawId?: string): string {
 
 function assertSafeId(id: string): void {
   if (!SAFE_ID_REGEX.test(id)) throw new Error('invalid_id');
+}
+
+/**
+ * Defense-in-depth client-side IDOR guard (mirrors Firestore Security Rules):
+ * verifies the requested owner UID matches the active, email-verified Firebase session.
+ */
+function assertAuthenticatedOwner(uid: string): void {
+  assertSafeId(uid);
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid || !current.emailVerified) {
+    throw new Error('unauthorized_owner_access');
+  }
 }
 
 const userDoc = (uid: string) => doc(db, 'users', uid);
@@ -66,7 +81,7 @@ const userDoc = (uid: string) => doc(db, 'users', uid);
 const ensuredUsers = new Map<string, Promise<void>>();
 
 export async function ensureUserSettingsDoc(uid: string): Promise<void> {
-  assertSafeId(uid);
+  assertAuthenticatedOwner(uid);
   const cached = ensuredUsers.get(uid);
   if (cached) return cached;
 
@@ -120,6 +135,7 @@ export async function createLogInCloud(uid: string, entry: RefluxLogEntry): Prom
 }
 
 export async function deleteLogInCloud(uid: string, logId: string): Promise<void> {
+  assertAuthenticatedOwner(uid);
   assertSafeId(logId);
   try {
     await deleteDoc(doc(db, 'users', uid, 'logs', logId));
@@ -153,7 +169,7 @@ function forwardError(op: OperationType, onError: (err: Error) => void) {
 }
 
 export function subscribeUserHealthData(uid: string, callbacks: HealthDataCallbacks): Unsubscribe {
-  assertSafeId(uid);
+  assertAuthenticatedOwner(uid);
 
   const unsubSettings = onSnapshot(
     userDoc(uid),
@@ -162,16 +178,24 @@ export function subscribeUserHealthData(uid: string, callbacks: HealthDataCallba
   );
 
   // Explicit `where('userId', '==', uid)` aligns with the rule-side ownership check.
-  // Sorting happens client-side to avoid custom composite indexes.
+  // Bounded by `limit(...)` to keep memory footprint and Firestore read costs predictable.
   const unsubLogs = onSnapshot(
-    query(collection(db, 'users', uid, 'logs'), where('userId', '==', uid)),
+    query(
+      collection(db, 'users', uid, 'logs'),
+      where('userId', '==', uid),
+      limit(MAX_LOGS_SUBSCRIPTION)
+    ),
     (snapshot) =>
       callbacks.onLogs(sortByTimestampDesc(snapshot.docs.map((d) => fromLogDoc(d.id, d.data())))),
     forwardError(OperationType.LIST, callbacks.onError)
   );
 
   const unsubAssessments = onSnapshot(
-    query(collection(db, 'users', uid, 'assessments'), where('userId', '==', uid)),
+    query(
+      collection(db, 'users', uid, 'assessments'),
+      where('userId', '==', uid),
+      limit(MAX_ASSESSMENTS_SUBSCRIPTION)
+    ),
     (snapshot) =>
       callbacks.onAssessments(
         sortByTimestampDesc(snapshot.docs.map((d) => fromAssessmentDoc(d.id, d.data())))

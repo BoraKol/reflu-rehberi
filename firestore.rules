@@ -71,6 +71,35 @@ service cloud.firestore {
         && (signals.size() == 0 || (signals[0] is map && signals[0].id is string && signals[0].id.size() <= 60));
     }
 
+    function isBoundedInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidRsiAnswers(arr) {
+      return arr is list
+        && arr.size() == 9
+        && isBoundedInt(arr[0], 0, 5)
+        && isBoundedInt(arr[1], 0, 5)
+        && isBoundedInt(arr[2], 0, 5)
+        && isBoundedInt(arr[3], 0, 5)
+        && isBoundedInt(arr[4], 0, 5)
+        && isBoundedInt(arr[5], 0, 5)
+        && isBoundedInt(arr[6], 0, 5)
+        && isBoundedInt(arr[7], 0, 5)
+        && isBoundedInt(arr[8], 0, 5);
+    }
+
+    function isValidGerdqAnswers(arr) {
+      return arr is list
+        && arr.size() == 6
+        && isBoundedInt(arr[0], 0, 3)
+        && isBoundedInt(arr[1], 0, 3)
+        && isBoundedInt(arr[2], 0, 3)
+        && isBoundedInt(arr[3], 0, 3)
+        && isBoundedInt(arr[4], 0, 3)
+        && isBoundedInt(arr[5], 0, 3);
+    }
+
     function isValidRefluxLog(data, userId) {
       return data.keys().hasAll([
           'userId',
@@ -162,10 +191,10 @@ service cloud.firestore {
         && data.userId == userId
         && data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 40
         && isDateStr(data.dateStr)
-        && data.rsiAnswers is list && data.rsiAnswers.size() == 9 && data.rsiAnswers[0] is int && data.rsiAnswers[0] >= 0 && data.rsiAnswers[0] <= 5
+        && isValidRsiAnswers(data.rsiAnswers)
         && data.rsiTotal is int && data.rsiTotal >= 0 && data.rsiTotal <= 45
         && data.rsiSwallowingScore is int && data.rsiSwallowingScore >= 0 && data.rsiSwallowingScore <= 5
-        && data.gerdqAnswers is list && data.gerdqAnswers.size() == 6 && data.gerdqAnswers[0] is int && data.gerdqAnswers[0] >= 0 && data.gerdqAnswers[0] <= 3
+        && isValidGerdqAnswers(data.gerdqAnswers)
         && data.gerdqBurdenScore is int && data.gerdqBurdenScore >= 0 && data.gerdqBurdenScore <= 18
         && data.gerdqHeartburnFreqIndex is int && data.gerdqHeartburnFreqIndex >= 0 && data.gerdqHeartburnFreqIndex <= 3
         && data.gerdqRegurgFreqIndex is int && data.gerdqRegurgFreqIndex >= 0 && data.gerdqRegurgFreqIndex <= 3
@@ -213,7 +242,8 @@ service cloud.firestore {
 
         allow list: if isVerifiedEmail()
           && isOwner(userId)
-          && existing().userId == request.auth.uid;
+          && existing().userId == request.auth.uid
+          && (request.query.limit == null || request.query.limit <= 500);
 
         allow create: if isVerifiedEmail()
           && isValidId(userId)
@@ -243,7 +273,8 @@ service cloud.firestore {
 
         allow list: if isVerifiedEmail()
           && isOwner(userId)
-          && existing().userId == request.auth.uid;
+          && existing().userId == request.auth.uid
+          && (request.query.limit == null || request.query.limit <= 500);
 
         allow create: if isVerifiedEmail()
           && isValidId(userId)

@@ -1,5 +1,6 @@
+import { auth } from '../firebase';
 import { detectRedFlags } from '../engine/redFlagGuard';
-import { matchFoodItem, parseTextOfflineFallback } from '../engine/triggerEngine';
+import { matchFoodItem } from '../engine/triggerEngine';
 import { clampSeverity } from '../lib/number';
 import { isValidHHMM } from '../lib/time';
 import type {
@@ -8,6 +9,10 @@ import type {
   RedFlagDetectionResult,
   SymptomCode,
 } from '../types/reflux';
+import {
+  downscaleImageInWorker,
+  parseOfflineLogInWorker,
+} from '../workers/analyticsWorkerClient';
 
 export interface ParsedDraftResult {
   source: 'gemini' | 'manual';
@@ -20,6 +25,8 @@ export interface ParsedDraftResult {
 }
 
 const PARSE_ENDPOINT = '/api/parse-log';
+const CSRF_HEADER_NAME = 'X-Requested-With';
+const CSRF_HEADER_VALUE = 'RefluRehber';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_TEXT_LENGTH = 2000;
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -30,6 +37,8 @@ const MAX_IMAGE_EDGE_PX = 1280;
 const FALLBACK_NOTICES = {
   notConfigured:
     'Yapay zeka ayrıştırıcı şu an bağlı değil; kaydınız çevrimdışı yerel sözlükle ayrıştırıldı. Aşağıdan düzenleyebilirsiniz.',
+  authRequiredForAi:
+    'Önizleme / misafir modunda çevrimdışı yerel ayrıştırıcı kullanıldı. Yapay zeka ve fotoğraf ayrıştırma için doğrulanmış hesabınızla giriş yapabilirsiniz.',
   unreachable: 'Ayrıştırma servisine ulaşılamadı; çevrimdışı yerel ayrıştırıcı kullanıldı.',
   network:
     'Ağ bağlantısı kurulamadı; metniniz çevrimdışı yerel eşleştirme ile ayrıştırıldı. Aşağıdaki etiketleri kontrol edebilirsiniz.',
@@ -45,11 +54,23 @@ function readAsDataUrl(blob: Blob): Promise<string> {
 }
 
 /**
- * Downscales large photos to MAX_IMAGE_EDGE_PX as JPEG. Phone cameras produce
- * 4–12 MB images; sending them raw wastes memory, bandwidth and API quota.
- * Falls back to the original file whenever the browser lacks support.
+ * Downscales large photos to MAX_IMAGE_EDGE_PX as JPEG.
+ * First attempts off-thread `OffscreenCanvas` inside the dedicated Web Worker so
+ * decoding 12 MB phone photos never freezes the UI thread; falls back to main-thread
+ * canvas only when `OffscreenCanvas` is unavailable.
  */
 async function downscaleImage(file: File): Promise<Blob> {
+  if (typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
+    try {
+      const workerBlob = await downscaleImageInWorker(file, MAX_IMAGE_EDGE_PX);
+      if (workerBlob !== file || file.size < 1_500_000) {
+        return workerBlob;
+      }
+    } catch {
+      // Fall through to main-thread canvas fallback
+    }
+  }
+
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
   let bitmap: ImageBitmap | null = null;
   try {
@@ -92,21 +113,20 @@ export async function fileToBase64(file: File): Promise<{ base64: string; mimeTy
   };
 }
 
-/** DRY: single place that builds the deterministic offline draft. */
-function buildOfflineDraft(
+/** DRY: builds the deterministic offline draft off the UI thread via Web Worker. */
+async function buildOfflineDraft(
   text: string,
-  redFlag: RedFlagDetectionResult,
   fallbackNotice?: string
-): ParsedDraftResult {
-  const offline = parseTextOfflineFallback(text);
+): Promise<ParsedDraftResult> {
+  const offline = await parseOfflineLogInWorker(text);
   return {
     source: 'manual',
     fallbackNotice,
-    foods: offline.foods.map(matchFoodItem),
+    foods: offline.foods,
     timeHHMM: offline.timeHHMM,
     symptoms: offline.symptoms,
     notesSummary: offline.notesSummary,
-    redFlag,
+    redFlag: offline.redFlag,
   };
 }
 
@@ -135,11 +155,21 @@ function mapApiResponse(data: ParseApiResponse, redFlag: RedFlagDetectionResult)
   };
 }
 
+async function getVerifiedUserIdToken(): Promise<string | null> {
+  const current = auth.currentUser;
+  if (!current || !current.emailVerified) return null;
+  try {
+    return await current.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Natural-language & meal photo parser client.
- * Delegates to server-side `/api/parse-log` (pure JSON extractor), runs the
- * deterministic Red Flag Guardrail first, matches foods strictly against
- * FOOD_DATABASE and transparently falls back to the offline Turkish parser.
+ * - Runs deterministic Red Flag Guardrail + offline NLP in a dedicated Web Worker.
+ * - Calls `/api/parse-log` ONLY with a verified Firebase Auth Bearer token + anti-CSRF header
+ *   so the backend endpoint is never exposed to unauthenticated external abuse.
  */
 export async function parseNaturalLanguageEntry(params: {
   text: string;
@@ -148,13 +178,21 @@ export async function parseNaturalLanguageEntry(params: {
   signal?: AbortSignal;
 }): Promise<ParsedDraftResult> {
   const trimmedText = params.text.trim().slice(0, MAX_TEXT_LENGTH);
-  // Step 1: deterministic Red Flag Guardrail ALWAYS runs first on raw text
-  const redFlag = detectRedFlags(trimmedText);
 
   if (params.forceOffline || (!params.imageFile && trimmedText.length === 0)) {
-    return buildOfflineDraft(trimmedText, redFlag);
+    return buildOfflineDraft(trimmedText);
   }
 
+  // SECURITY: never hit protected AI endpoint without a verified Firebase ID Token
+  const idToken = await getVerifiedUserIdToken();
+  if (!idToken) {
+    return buildOfflineDraft(
+      trimmedText,
+      params.imageFile ? FALLBACK_NOTICES.authRequiredForAi : undefined
+    );
+  }
+
+  const redFlag = detectRedFlags(trimmedText);
   const imagePayload = params.imageFile
     ? await fileToBase64(params.imageFile).then(({ base64, mimeType }) => ({
         imageBase64: base64,
@@ -170,7 +208,11 @@ export async function parseNaturalLanguageEntry(params: {
   try {
     const response = await fetch(PARSE_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        Authorization: `Bearer ${idToken}`,
+      },
       credentials: 'same-origin',
       body: JSON.stringify({ text: trimmedText, ...imagePayload }),
       signal: controller.signal,
@@ -184,11 +226,11 @@ export async function parseNaturalLanguageEntry(params: {
           : typeof data.error === 'string'
             ? `${data.error.slice(0, 200)} Çevrimdışı yerel ayrıştırıcı kullanıldı.`
             : FALLBACK_NOTICES.unreachable;
-      return buildOfflineDraft(trimmedText, redFlag, notice);
+      return buildOfflineDraft(trimmedText, notice);
     }
     return mapApiResponse(data, redFlag);
   } catch {
-    return buildOfflineDraft(trimmedText, redFlag, FALLBACK_NOTICES.network);
+    return buildOfflineDraft(trimmedText, FALLBACK_NOTICES.network);
   } finally {
     clearTimeout(timeout);
     params.signal?.removeEventListener('abort', onExternalAbort);

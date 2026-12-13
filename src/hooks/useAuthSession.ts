@@ -7,7 +7,9 @@ import {
 } from 'firebase/auth';
 import { auth } from '../firebase';
 import { resetFirestoreSessionCache } from '../services/firestoreService';
+import { clearOpenFoodFactsCache } from '../services/openFoodFacts';
 import { purgeLegacyBrowserStorage } from '../utils/storage';
+import { terminateAnalyticsWorker } from '../workers/analyticsWorkerClient';
 import type { ToastInput } from '../components/ToastProvider';
 
 interface UseAuthSessionOptions {
@@ -39,6 +41,8 @@ export function useAuthSession({
       setAuthReady(true);
       if (!nextUser) {
         resetFirestoreSessionCache();
+        clearOpenFoodFactsCache();
+        terminateAnalyticsWorker();
         onResetHealthData();
         purgeLegacyBrowserStorage();
       } else if (nextUser.emailVerified) {
@@ -104,6 +108,8 @@ export function useAuthSession({
 
   const handleSignOut = useCallback(async () => {
     resetFirestoreSessionCache();
+    clearOpenFoodFactsCache();
+    terminateAnalyticsWorker();
     onResetHealthData();
     setEmailVerified(false);
     purgeLegacyBrowserStorage();

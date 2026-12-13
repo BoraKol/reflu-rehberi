@@ -15,6 +15,7 @@ import {
   computeEngagementSnapshot,
   getDailyReflectionPrompt,
   MOOD_OPTIONS,
+  type EngagementSnapshot,
   type MoodLevel,
   type RhythmDayTone,
 } from '../engine/engagementEngine';
@@ -24,6 +25,7 @@ import { useToast } from './ToastProvider';
 interface DailyRhythmPanelProps {
   logs: RefluxLogEntry[];
   todayStr: string;
+  precomputedSnapshot?: EngagementSnapshot;
   onNavigate: (tab: ActiveTab) => void;
   onStartPromptedLog: (starterText: string) => void;
 }
@@ -97,6 +99,7 @@ function getBarVisuals(tone: RhythmDayTone, maxSeverity: number) {
 export const DailyRhythmPanel = memo(function DailyRhythmPanel({
   logs,
   todayStr,
+  precomputedSnapshot,
   onNavigate,
   onStartPromptedLog,
 }: DailyRhythmPanelProps) {
@@ -107,8 +110,8 @@ export const DailyRhythmPanel = memo(function DailyRhythmPanel({
   const currentHour = useMemo(() => new Date().getHours(), []);
 
   const snapshot = useMemo(
-    () => computeEngagementSnapshot(logs, todayStr, currentHour),
-    [logs, todayStr, currentHour]
+    () => precomputedSnapshot ?? computeEngagementSnapshot(logs, todayStr, currentHour),
+    [precomputedSnapshot, logs, todayStr, currentHour]
   );
 
   const dailyPrompt = useMemo(

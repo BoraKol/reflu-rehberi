@@ -1,17 +1,12 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
-import {
-  computePersonalPatterns,
-  computeSleepGapComparison,
-  MIN_SAMPLE_SIZE,
-} from '../engine/correlationEngine';
+import { MIN_SAMPLE_SIZE } from '../engine/correlationEngine';
+import { useDoctorReportAnalytics } from '../hooks/useWorkerAnalytics';
 import { getTodayLocalDateStr } from '../lib/time';
-import {
-  SYMPTOM_CATALOG,
-  type AppPersistedState,
-  type AssessmentRecord,
-  type RefluxLogEntry,
-  type SymptomCode,
+import type {
+  AppPersistedState,
+  AssessmentRecord,
+  RefluxLogEntry,
 } from '../types/reflux';
 import { DataBackupNotice } from './DataBackupNotice';
 import { useToast } from './ToastProvider';
@@ -45,77 +40,19 @@ export const DoctorReportView = memo(function DoctorReportView({
 
   const latestAssessment: AssessmentRecord | null = assessments[0] ?? null;
 
-  const observedPatterns = useMemo(
-    () =>
-      computePersonalPatterns(logs).filter(
-        (p) => p.meetsMinSample && p.symptomOccurrences > 0
-      ),
-    [logs]
-  );
+  const { data: reportAnalytics } = useDoctorReportAnalytics(logs);
+  const {
+    observedPatterns,
+    sleepGap,
+    symptomBreakdown,
+    redFlagLogs,
+    dateRangeLabel,
+  } = reportAnalytics;
 
   const visiblePatterns = useMemo(
     () => observedPatterns.slice(0, patternLimit),
     [observedPatterns, patternLimit]
   );
-
-  const sleepGap = useMemo(() => computeSleepGapComparison(logs), [logs]);
-
-  // Single-pass O(N) aggregation for symptom breakdown, red flags, and min/max date range
-  const { symptomBreakdown, redFlagLogs, dateRangeLabel } = useMemo(() => {
-    if (logs.length === 0) {
-      return {
-        symptomBreakdown: [] as {
-          code: SymptomCode;
-          meta: (typeof SYMPTOM_CATALOG)[SymptomCode];
-          count: number;
-          avgSeverity: string;
-        }[],
-        redFlagLogs: [] as RefluxLogEntry[],
-        dateRangeLabel: 'Kayıt aralığı yok',
-      };
-    }
-
-    const symMap = new Map<
-      SymptomCode,
-      { count: number; totalSeverity: number }
-    >();
-    const flagged: RefluxLogEntry[] = [];
-    let minDate = logs[0].dateStr;
-    let maxDate = logs[0].dateStr;
-
-    for (let i = 0; i < logs.length; i++) {
-      const log = logs[i];
-      if (log.dateStr < minDate) minDate = log.dateStr;
-      if (log.dateStr > maxDate) maxDate = log.dateStr;
-      if (log.redFlag?.hasRedFlag) flagged.push(log);
-
-      for (let j = 0; j < log.symptoms.length; j++) {
-        const s = log.symptoms[j];
-        const cur = symMap.get(s.code);
-        if (cur) {
-          cur.count += 1;
-          cur.totalSeverity += s.severity;
-        } else {
-          symMap.set(s.code, { count: 1, totalSeverity: s.severity });
-        }
-      }
-    }
-
-    const breakdown = Array.from(symMap.entries())
-      .map(([code, data]) => ({
-        code,
-        meta: SYMPTOM_CATALOG[code],
-        count: data.count,
-        avgSeverity: (data.totalSeverity / data.count).toFixed(1),
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    return {
-      symptomBreakdown: breakdown,
-      redFlagLogs: flagged,
-      dateRangeLabel: `${minDate} — ${maxDate}`,
-    };
-  }, [logs]);
 
   const visibleRedFlags = useMemo(
     () => redFlagLogs.slice(0, redFlagLimit),
