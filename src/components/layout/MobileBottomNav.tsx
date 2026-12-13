@@ -33,12 +33,18 @@ export const MobileBottomNav = memo(function MobileBottomNav({
               onClick={() => onSelectTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={item.label}
-              className={`flex flex-col items-center justify-center min-h-[46px] py-1.5 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer touch-manipulation ${
+              className={`relative flex flex-col items-center justify-center min-h-[48px] py-1.5 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer touch-manipulation ${
                 isActive
-                  ? 'text-[#155CC0] bg-[#EBF4FF]'
+                  ? 'text-[#155CC0] bg-[#EBF4FF] font-semibold'
                   : 'text-[#688099] active:bg-[#F4F8FC]'
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-2.5 h-0.5 rounded-full bg-[#1D6FD6]"
+                />
+              )}
               <Icon className="w-4 h-4 mb-0.5 shrink-0" aria-hidden="true" />
               <span className="truncate max-w-full leading-tight">
                 {item.mobileLabel}

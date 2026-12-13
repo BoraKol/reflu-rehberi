@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import { Clock, Lock, Trash2 } from 'lucide-react';
 import { SYMPTOM_CATALOG, type RefluxLogEntry } from '../../types/reflux';
 import { ConsensusBadge, RedFlagAlertBanner } from '../SemanticBadges';
+import { useToast } from '../ToastProvider';
 
 interface LogHistoryListProps {
   logs: RefluxLogEntry[];
@@ -14,6 +15,28 @@ export const LogHistoryList = memo(function LogHistoryList({
   isDemoPreview,
   onDeleteLog,
 }: LogHistoryListProps) {
+  const { notify } = useToast();
+
+  const requestDelete = useCallback(
+    (entry: RefluxLogEntry) => {
+      notify({
+        title: 'Kaydı silmek istediğinize emin misiniz?',
+        description: `${entry.dateStr} · ${entry.timeHHMM} tarihli kayıt kalıcı olarak kaldırılacak.`,
+        variant: 'warning',
+        durationMs: 8000,
+        tag: `delete-log-${entry.id}`,
+        actions: [
+          { label: 'Vazgeç', tone: 'secondary', onClick: () => {} },
+          {
+            label: 'Evet, Sil',
+            tone: 'danger',
+            onClick: () => onDeleteLog(entry.id),
+          },
+        ],
+      });
+    },
+    [notify, onDeleteLog]
+  );
   return (
     <section className="bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E6EFF8]">
@@ -82,9 +105,9 @@ export const LogHistoryList = memo(function LogHistoryList({
 
               <button
                 type="button"
-                onClick={() => onDeleteLog(entry.id)}
+                onClick={() => requestDelete(entry)}
                 aria-label={`${entry.dateStr} ${entry.timeHHMM} kaydını sil`}
-                className="p-2.5 rounded-md text-[#8BA0B5] hover:text-[#B91C1C] hover:bg-[#FEF2F2] shrink-0 cursor-pointer"
+                className="p-2.5 rounded-md text-[#8BA0B5] hover:text-[#B91C1C] hover:bg-[#FEF2F2] shrink-0 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

@@ -29,6 +29,43 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Crisp accessible keyboard focus ring across all modes */
+  :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid #1D6FD6;
+    outline-offset: 2px;
+  }
+}
+
+/* Smooth GPU-composited view entrance transition (disabled under reduced-motion) */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-enter {
+  animation: viewFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-enter {
+  animation: modalPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* ============================================================================
@@ -335,6 +372,33 @@ html[data-theme="dark"] .bg-\[\#155CC0\] {
 html[data-theme="dark"] .bg-\[\#155CC0\] .bg-white {
   background-color: #FFFFFF;
   color: #155CC0;
+}
+
+html[data-theme="dark"] .bg-\[\#155CC0\] .text-\[\#155CC0\] {
+  color: #155CC0;
+}
+
+/* Dark mode SVG progress ring tracks & modal backdrops */
+html[data-theme="dark"] circle[stroke="#DCE7F3"],
+html[data-theme="dark"] circle[stroke="#E2EEF9"] {
+  stroke: #243B5C;
+}
+
+html[data-theme="dark"] .bg-\[\#0F233A\]\/35 {
+  background-color: rgba(4, 10, 20, 0.72);
+}
+
+html[data-theme="dark"] .recharts-reference-area-rect {
+  fill: #7F1D1D;
+  fill-opacity: 0.25;
+}
+
+html[data-theme="dark"] .recharts-area-area {
+  fill-opacity: 0.22;
+}
+
+html[data-theme="dark"] :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: #60A5FA;
 }
 
 /* Semantic text in Dark Mode */

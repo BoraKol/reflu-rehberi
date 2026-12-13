@@ -1,10 +1,11 @@
-import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
   ChevronRight,
   PackageSearch,
   Search,
+  X,
 } from 'lucide-react';
 import {
   ACID_CATEGORY_LABELS,
@@ -47,6 +48,17 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
     Partial<Record<ConsensusLevel, boolean>>
   >({});
   const [selectedFoodId, setSelectedFoodId] = useState<string>('');
+  const detailPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const handleSelectFood = useCallback((id: string) => {
+    setSelectedFoodId(id);
+    // On mobile/tablet stacked layout, smoothly scroll detail card into view on tap
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      window.requestAnimationFrame(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  }, []);
 
   const segmented = useMemo(
     () =>
@@ -163,14 +175,24 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
                   aria-hidden="true"
                 />
                 <input
-                  type="search"
+                  type="text"
                   maxLength={120}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Türkçe besin ara (örn: domates salçası, çiğ köfte, nane, yulaf)..."
                   aria-label="Doğrulanmış besin rehberinde ara"
-                  className="w-full min-h-11 pl-10 pr-4 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
+                  className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Aramayı temizle"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-[#688099] hover:text-[#0F233A] hover:bg-[#F4F8FC] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <select
@@ -294,7 +316,7 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
                                 <li key={item.id}>
                                   <button
                                     type="button"
-                                    onClick={() => setSelectedFoodId(item.id)}
+                                    onClick={() => handleSelectFood(item.id)}
                                     aria-pressed={isSelected}
                                     className={`w-full text-left px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5 sm:gap-3 transition-colors cursor-pointer ${
                                       isSelected ? 'bg-[#EBF4FF]' : 'hover:bg-[#F7FBFF]'
@@ -338,7 +360,10 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
             </div>
 
             {/* Detail Panel */}
-            <div className="lg:col-span-6 bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6 space-y-5 lg:sticky lg:top-20">
+            <div
+              ref={detailPanelRef}
+              className="lg:col-span-6 bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6 space-y-5 lg:sticky lg:top-20 scroll-mt-20"
+            >
               {selectedFood ? (
                 <>
                   <div className="space-y-2.5 pb-4 border-b border-[#E6EFF8]">

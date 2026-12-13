@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
 import { AuthGateCard, EmailVerificationBanner } from './components/AuthGateCard';
 import type { AuthModalMode } from './components/AuthModal';
@@ -15,6 +15,7 @@ import { useHealthData } from './hooks/useHealthData';
 import { useReadabilityMode } from './hooks/useReadabilityMode';
 import { useSleepShieldWatcher } from './hooks/useSleepShieldWatcher';
 import { useThemeMode } from './hooks/useThemeMode';
+import { getTodayLocalDateStr } from './lib/time';
 import type { ActiveTab } from './types/reflux';
 
 // Code-split secondary views & modals to keep initial mobile load fast
@@ -156,6 +157,22 @@ export default function App() {
   const currentNav = useMemo(() => getNavItem(activeTab), [activeTab]);
   const showWorkspace = Boolean(user) || isDemoPreview;
 
+  // Scroll cleanly to top when switching views so mobile/desktop users never land mid-page
+  useEffect(() => {
+    if (showWorkspace) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [activeTab, showWorkspace]);
+
+  const todayLogsCount = useMemo(() => {
+    const today = getTodayLocalDateStr();
+    let count = 0;
+    for (let i = 0; i < effectiveState.logs.length; i++) {
+      if (effectiveState.logs[i].dateStr === today) count += 1;
+    }
+    return count;
+  }, [effectiveState.logs]);
+
   const showCompactAuthStrip =
     authReady &&
     isDemoPreview &&
@@ -219,6 +236,7 @@ export default function App() {
 
           <AppSidebar
             activeTab={activeTab}
+            todayLogsCount={todayLogsCount}
             onSelectTab={setActiveTab}
             onOpenPrivacy={openPrivacyModal}
           />
@@ -265,6 +283,7 @@ export default function App() {
                 </div>
               )}
 
+              <div key={activeTab} className="animate-view-enter space-y-6">
               {activeTab === 'dashboard' && (
                 <DashboardView
                   logs={effectiveState.logs}
@@ -356,6 +375,7 @@ export default function App() {
                     ))}
                 </Suspense>
               )}
+              </div>
 
               <footer className="no-print pt-4 border-t border-[#E6EFF8] flex flex-wrap items-center justify-between gap-2 text-xs text-[#688099]">
                 <span>Tıbbi tavsiye vermez · Sağlık verileriniz tarayıcıda saklanmaz.</span>

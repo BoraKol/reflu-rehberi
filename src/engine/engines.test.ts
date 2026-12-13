@@ -11,6 +11,11 @@ import {
   READABILITY_HIGH,
 } from '../utils/readability';
 import {
+  applyThemeMode,
+  getThemeAnnouncement,
+  THEME_ATTR,
+} from '../utils/theme';
+import {
   evaluateSleepShieldReminder,
   getNotificationPermissionStatus,
   requestNotificationPermission,
@@ -654,4 +659,24 @@ test('segmentAndFilterFoods automatically partitions foods into 3 ordered catego
     individual_varies: 0,
     common_trigger: 0,
   });
+});
+
+test('theme helper toggles data-theme attribute cleanly without browser storage', () => {
+  const attrs = new Map<string, string>();
+  const mockRoot = {
+    setAttribute: (k: string, v: string) => {
+      attrs.set(k, v);
+    },
+    removeAttribute: (k: string) => {
+      attrs.delete(k);
+    },
+  };
+
+  applyThemeMode(mockRoot, 'dark');
+  assert.equal(attrs.get(THEME_ATTR), 'dark');
+  assert.match(getThemeAnnouncement('dark').title, /Karanlık/);
+
+  applyThemeMode(mockRoot, 'light');
+  assert.equal(attrs.has(THEME_ATTR), false);
+  assert.match(getThemeAnnouncement('light').title, /Aydınlık/);
 });

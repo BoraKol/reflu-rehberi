@@ -239,7 +239,7 @@ export const AuthModal = memo(function AuthModal({
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className="w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-2xl bg-white border border-[#DCE7F3] shadow-[0_24px_60px_-16px_rgba(15,35,58,0.22)] overflow-hidden">
+      <div className="animate-modal-enter w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-2xl bg-white border border-[#DCE7F3] shadow-[0_24px_60px_-16px_rgba(15,35,58,0.22)] overflow-hidden">
         {/* Header */}
         <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 flex items-start justify-between gap-4 border-b border-[#E6EFF8] shrink-0">
           <div className="space-y-1">

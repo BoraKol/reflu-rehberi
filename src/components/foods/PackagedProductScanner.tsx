@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Loader2,
   PackageSearch,
+  X,
 } from 'lucide-react';
 import { MECHANISM_LABELS } from '../../data/foodDatabase';
 import { HIGH_FAT_THRESHOLD_G_PER_100G } from '../../engine/triggerEngine';
@@ -153,8 +154,18 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
               onChange={(e) => setOffQuery(e.target.value)}
               placeholder="Ürün adı (örn: domates çorbası, soğuk çay) veya barkod (örn: 8690504015505)..."
               aria-label="Paketli ürün adı veya barkod numarası"
-              className="w-full min-h-11 pl-10 pr-4 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
+              className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
             />
+            {offQuery && (
+              <button
+                type="button"
+                onClick={() => setOffQuery('')}
+                aria-label="Ürün aramasını temizle"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-[#688099] hover:text-[#0F233A] hover:bg-[#F4F8FC] cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
           <button
             type="submit"

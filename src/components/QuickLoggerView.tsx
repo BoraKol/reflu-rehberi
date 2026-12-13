@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Camera, CheckCircle2, Loader2, X } from 'lucide-react';
+import { ArrowRight, Camera, Check, CheckCircle2, Loader2, X } from 'lucide-react';
 import {
   buildLogSaveFeedback,
   type LogSaveFeedback,
@@ -498,12 +498,32 @@ export const QuickLoggerView = memo(function QuickLoggerView({
       {/* Main Input Surface */}
       <section className="bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6 space-y-5">
         <div className="space-y-2">
-          <label
-            htmlFor="quick-log-textarea"
-            className="block text-sm font-medium text-[#0F233A]"
-          >
-            Ne yedin veya bugün nasıl hissettin?
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="quick-log-textarea"
+              className="block text-sm font-medium text-[#0F233A]"
+            >
+              Ne yedin veya bugün nasıl hissettin?
+            </label>
+            <div className="flex items-center gap-2 text-[11px] text-[#688099]">
+              <span className="hidden sm:inline">Ctrl + Enter ile önizle</span>
+              {rawText.length > 0 && (
+                <>
+                  <span className="font-mono tabular-nums">
+                    {rawText.length}/2000
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRawText('')}
+                    aria-label="Metni temizle"
+                    className="text-[#155CC0] hover:underline font-medium cursor-pointer"
+                  >
+                    Temizle
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
           <textarea
             ref={textareaRef}
             id="quick-log-textarea"
@@ -511,6 +531,12 @@ export const QuickLoggerView = memo(function QuickLoggerView({
             maxLength={2000}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isParsing) {
+                e.preventDefault();
+                void handleParse(false);
+              }
+            }}
             placeholder="Örn: Saat 21:30 gibi salçalı makarna ve demli çay içtim, 1 saat sonra boğazda gıcık ve hafif ses kısıklığı başladı..."
             className="w-full rounded-xl border border-[#C6D9ED] bg-white px-3.5 sm:px-4 py-3 text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6] focus:ring-2 focus:ring-[#1D6FD6]/15 leading-relaxed"
           />
@@ -587,16 +613,39 @@ export const QuickLoggerView = memo(function QuickLoggerView({
             2 saniyede hızlı kısayollar (yazmadan ekle):
           </p>
           <div className="flex flex-wrap gap-2">
-            {TURKISH_SHORTCUTS.map((sc) => (
-              <button
-                key={sc.label}
-                type="button"
-                onClick={() => handleShortcutTap(sc)}
-                className="min-h-9 px-3 py-1.5 rounded-lg border border-[#DCE7F3] bg-[#F7FBFF] text-xs font-medium text-[#0F233A] hover:border-[#1D6FD6] hover:text-[#155CC0] hover:bg-[#EBF4FF] transition-colors whitespace-nowrap cursor-pointer touch-manipulation"
-              >
-                + {sc.label}
-              </button>
-            ))}
+            {TURKISH_SHORTCUTS.map((sc) => {
+              const isAdded =
+                (sc.kind === 'SYMPTOM' &&
+                  draftSymptoms.some((s) => s.code === sc.symptomCode)) ||
+                (sc.kind === 'LATE_MEAL' && draftIsLateMeal && draftTime === '21:30') ||
+                (sc.kind === 'FOOD' &&
+                  Boolean(sc.foodRaw) &&
+                  draftFoods.some(
+                    (f) =>
+                      f.rawName.toLowerCase() === sc.foodRaw!.toLowerCase() ||
+                      f.matchedFoodName?.toLowerCase() === sc.foodRaw!.toLowerCase()
+                  ));
+              return (
+                <button
+                  key={sc.label}
+                  type="button"
+                  onClick={() => handleShortcutTap(sc)}
+                  aria-pressed={isAdded}
+                  className={`inline-flex items-center gap-1 min-h-9 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                    isAdded
+                      ? 'border-[#1D6FD6] bg-[#EBF4FF] text-[#155CC0]'
+                      : 'border-[#DCE7F3] bg-[#F7FBFF] text-[#0F233A] hover:border-[#1D6FD6] hover:text-[#155CC0] hover:bg-[#EBF4FF]'
+                  }`}
+                >
+                  {isAdded ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span aria-hidden="true">+</span>
+                  )}
+                  <span>{sc.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

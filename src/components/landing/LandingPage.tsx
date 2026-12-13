@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -152,6 +152,7 @@ export const LandingPage = memo(function LandingPage({
   onStartDemo,
   onOpenPrivacy,
 }: LandingPageProps) {
+  const [previewTab, setPreviewTab] = useState<'rhythm' | 'patterns'>('rhythm');
   return (
     <div className="min-h-dvh bg-[#F4F8FC] text-[#0F233A] flex flex-col overflow-x-clip">
       {/* Top Sticky Landing Navbar */}
@@ -324,83 +325,158 @@ export const LandingPage = memo(function LandingPage({
                 </div>
               </div>
 
-              {/* Right: Clinical UI Preview Card */}
+              {/* Right: Interactive Clinical UI Preview Card */}
               <div className="lg:col-span-5">
                 <div
                   aria-label="Uygulama arayüz önizlemesi"
                   className="bg-white border border-[#DCE7F3] rounded-2xl shadow-[0_20px_50px_-20px_rgba(15,35,58,0.18)] overflow-hidden"
                 >
-                  <div className="px-5 py-3.5 bg-[#F7FBFF] border-b border-[#E6EFF8] flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#1D6FD6]" aria-hidden="true" />
-                      <span className="text-xs font-semibold text-[#0F233A]">
-                        7 Günlük Ritim &amp; Kalkan Önizlemesi
-                      </span>
+                  <div className="px-4 py-3 bg-[#F7FBFF] border-b border-[#E6EFF8] flex items-center justify-between gap-2">
+                    <div
+                      role="tablist"
+                      aria-label="Önizleme sekmeleri"
+                      className="inline-flex items-center gap-1 p-0.5 bg-[#EBF4FF] border border-[#DCE7F3] rounded-lg"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={previewTab === 'rhythm'}
+                        onClick={() => setPreviewTab('rhythm')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                          previewTab === 'rhythm'
+                            ? 'bg-white text-[#155CC0] shadow-xs'
+                            : 'text-[#455D75] hover:text-[#0F233A]'
+                        }`}
+                      >
+                        7 Günlük Ritim
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={previewTab === 'patterns'}
+                        onClick={() => setPreviewTab('patterns')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                          previewTab === 'patterns'
+                            ? 'bg-white text-[#155CC0] shadow-xs'
+                            : 'text-[#455D75] hover:text-[#0F233A]'
+                        }`}
+                      >
+                        Tetikleyici Analizi
+                      </button>
                     </div>
-                    <span className="font-mono text-[11px] font-semibold text-[#155CC0] bg-[#EBF4FF] px-2 py-0.5 rounded-md">
+                    <span className="font-mono text-[11px] font-semibold text-[#155CC0] bg-[#EBF4FF] px-2 py-0.5 rounded-md shrink-0">
                       GERD + LPR
                     </span>
                   </div>
 
-                  <div className="p-5 space-y-4">
-                    {/* Mini 7-Day Visual Rhythm Bars */}
-                    <div className="grid grid-cols-7 gap-1.5">
-                      {PREVIEW_DAYS.map((d) => (
-                        <div
-                          key={d.day}
-                          className="flex flex-col items-center p-1.5 rounded-xl bg-[#FAFBFD] border border-[#E6EFF8]"
-                        >
-                          <div className="w-full max-w-[20px] h-12 rounded-md bg-[#EBF2F9] flex items-end p-0.5 overflow-hidden">
-                            <div
-                              className={`w-full rounded-xs ${d.cls}`}
-                              style={{ height: `${d.h}%` }}
-                            />
+                  {previewTab === 'rhythm' ? (
+                    <div className="p-5 space-y-4">
+                      {/* Mini 7-Day Visual Rhythm Bars */}
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {PREVIEW_DAYS.map((d) => (
+                          <div
+                            key={d.day}
+                            className="flex flex-col items-center p-1.5 rounded-xl bg-[#FAFBFD] border border-[#E6EFF8]"
+                          >
+                            <div className="w-full max-w-[20px] h-12 rounded-md bg-[#EBF2F9] flex items-end p-0.5 overflow-hidden">
+                              <div
+                                className={`w-full rounded-xs ${d.cls}`}
+                                style={{ height: `${d.h}%` }}
+                              />
+                            </div>
+                            <span className="mt-1.5 text-[10px] font-semibold text-[#455D75]">
+                              {d.day}
+                            </span>
                           </div>
-                          <span className="mt-1.5 text-[10px] font-semibold text-[#455D75]">
-                            {d.day}
+                        ))}
+                      </div>
+
+                      {/* Sleep Shield Strip */}
+                      <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-[#CBE0FA] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-[#1D6FD6] text-white flex items-center justify-center shrink-0">
+                            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#0F233A]">
+                              3 Saat Yemek–Uyku Kalkanı
+                            </p>
+                            <p className="text-[11px] text-[#455D75]">
+                              Hedeflenen güvenli yatış saati
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono tabular-nums text-base font-bold text-[#155CC0] shrink-0">
+                          23:30
+                        </span>
+                      </div>
+
+                      {/* Sample Verified Personal Pattern */}
+                      <div className="p-3.5 rounded-xl bg-white border border-[#DCE7F3] space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0F233A]">
+                            21:00 Sonrası Geç Öğün
+                          </span>
+                          <span className="font-mono tabular-nums font-semibold text-[#B91C1C]">
+                            4 / 5 gece · %80
                           </span>
                         </div>
-                      ))}
-                    </div>
-
-                    {/* Sleep Shield Strip */}
-                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-[#CBE0FA] flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-lg bg-[#1D6FD6] text-white flex items-center justify-center shrink-0">
-                          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                        <div className="w-full h-1.5 rounded-full bg-[#E2EEF9] overflow-hidden">
+                          <div className="h-full w-4/5 rounded-full bg-[#B91C1C]" />
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#0F233A]">
-                            3 Saat Yemek–Uyku Kalkanı
-                          </p>
-                          <p className="text-[11px] text-[#455D75]">
-                            Hedeflenen güvenli yatış saati
-                          </p>
+                        <p className="text-[11px] text-[#688099]">
+                          Minimum örneklem koruması (≥3 kayıt) aktif · Halüsinasyonsuz saf oran
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-5 space-y-3.5">
+                      <div className="p-3.5 rounded-xl bg-[#FEF2F2]/60 border border-[#FECACA] space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0F233A]">Domates Salçası</span>
+                          <span className="font-mono tabular-nums font-semibold text-[#B91C1C]">
+                            3 / 4 gün · %75
+                          </span>
                         </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#E2EEF9] overflow-hidden">
+                          <div className="h-full w-3/4 rounded-full bg-[#B91C1C]" />
+                        </div>
+                        <p className="text-[11px] text-[#455D75]">
+                          Boğazda gıcık &amp; mide yanması ile eşleşti
+                        </p>
                       </div>
-                      <span className="font-mono tabular-nums text-base font-bold text-[#155CC0] shrink-0">
-                        23:30
-                      </span>
-                    </div>
 
-                    {/* Sample Verified Personal Pattern */}
-                    <div className="p-3.5 rounded-xl bg-white border border-[#DCE7F3] space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#0F233A]">
-                          21:00 Sonrası Geç Öğün
-                        </span>
-                        <span className="font-mono tabular-nums font-semibold text-[#B91C1C]">
-                          4 / 5 gece · %80
-                        </span>
+                      <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE2A7] space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0F233A]">Demli Siyah Çay</span>
+                          <span className="font-mono tabular-nums font-semibold text-[#B45309]">
+                            2 / 4 gün · %50
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#E2EEF9] overflow-hidden">
+                          <div className="h-full w-1/2 rounded-full bg-[#B45309]" />
+                        </div>
+                        <p className="text-[11px] text-[#455D75]">
+                          Akşam saatlerinde daha hassas seyir
+                        </p>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#E2EEF9] overflow-hidden">
-                        <div className="h-full w-4/5 rounded-full bg-[#B91C1C]" />
+
+                      <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#B7EBD6] space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0F233A]">Yulaf &amp; Muz</span>
+                          <span className="font-mono tabular-nums font-semibold text-[#047857]">
+                            0 / 5 gün · %0
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#E2EEF9] overflow-hidden">
+                          <div className="h-full w-1 rounded-full bg-[#047857]" />
+                        </div>
+                        <p className="text-[11px] text-[#455D75]">
+                          Tüm sabah kayıtlarında rahat tolere edildi
+                        </p>
                       </div>
-                      <p className="text-[11px] text-[#688099]">
-                        Minimum örneklem koruması (≥3 kayıt) aktif · Halüsinasyonsuz saf oran
-                      </p>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -449,7 +525,7 @@ export const LandingPage = memo(function LandingPage({
               return (
                 <article
                   key={feat.id}
-                  className="bg-white border border-[#DCE7F3] rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#BBD6F7] transition-colors"
+                  className="bg-white border border-[#DCE7F3] rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#BBD6F7] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-14px_rgba(15,35,58,0.16)] transition-all duration-200"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">

@@ -352,7 +352,7 @@ export const SleepShieldSection = memo(function SleepShieldSection({
                 type="button"
                 onClick={handleCustomTimeApply}
                 disabled={!customTimeInput}
-                className="min-h-10 px-4 py-1.5 rounded-lg bg-[#0F233A] text-white text-xs font-medium disabled:opacity-40 cursor-pointer"
+                className="min-h-10 px-4 py-1.5 rounded-lg bg-[#1D6FD6] hover:bg-[#1659B3] text-white text-xs font-medium disabled:opacity-40 transition-colors cursor-pointer"
               >
                 Uygula
               </button>

@@ -5,12 +5,14 @@ import { NAV_ITEMS } from './navigation';
 
 interface AppSidebarProps {
   activeTab: ActiveTab;
+  todayLogsCount?: number;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenPrivacy: () => void;
 }
 
 export const AppSidebar = memo(function AppSidebar({
   activeTab,
+  todayLogsCount = 0,
   onSelectTab,
   onOpenPrivacy,
 }: AppSidebarProps) {
@@ -46,19 +48,29 @@ export const AppSidebar = memo(function AppSidebar({
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`relative w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#EBF4FF] text-[#155CC0]'
+                  ? 'bg-[#EBF4FF] text-[#155CC0] shadow-[inset_3px_0_0_0_#1D6FD6]'
                   : 'text-[#455D75] hover:text-[#0F233A] hover:bg-[#F4F8FC]'
               }`}
             >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-[#1D6FD6]' : 'text-[#688099]'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="truncate">{item.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
+                    isActive ? 'text-[#1D6FD6]' : 'text-[#688099]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {item.id === 'logger' && todayLogsCount > 0 && (
+                <span
+                  title={`Bugün ${todayLogsCount} kayıt`}
+                  className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#1D6FD6] text-white shrink-0"
+                >
+                  {todayLogsCount}
+                </span>
+              )}
             </button>
           );
         })}

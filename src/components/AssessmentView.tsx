@@ -64,6 +64,11 @@ export const AssessmentView = memo(function AssessmentView({
     assessments[0] ?? null
   );
 
+  const goToStep = useCallback((next: 'rsi' | 'gerdq' | 'result') => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleFinish = useCallback(async () => {
     if (isSaving) return;
     const evaluated = evaluateAssessment(rsiAnswers, gerdqAnswers);
@@ -98,14 +103,14 @@ export const AssessmentView = memo(function AssessmentView({
       });
     }
     setActiveResult(record);
-    setStep('result');
-  }, [isSaving, rsiAnswers, gerdqAnswers, canSave, onSaveAssessment, notify]);
+    goToStep('result');
+  }, [isSaving, rsiAnswers, gerdqAnswers, canSave, onSaveAssessment, notify, goToStep]);
 
   const startFresh = useCallback(() => {
     setRsiAnswers(Array(9).fill(0));
     setGerdqAnswers(Array(6).fill(0));
-    setStep('rsi');
-  }, []);
+    goToStep('rsi');
+  }, [goToStep]);
 
   const rsiLiveSum = rsiAnswers.reduce((a, b) => a + b, 0);
   const gerdqLiveSum = gerdqAnswers.reduce((a, b) => a + b, 0);
@@ -258,8 +263,8 @@ export const AssessmentView = memo(function AssessmentView({
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#E6EFF8]">
             <button
               type="button"
-              onClick={() => setStep('gerdq')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D6FD6] text-white text-sm font-medium hover:bg-[#1659B3] transition-colors whitespace-nowrap cursor-pointer"
+              onClick={() => goToStep('gerdq')}
+              className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-lg bg-[#1D6FD6] text-white text-sm font-medium hover:bg-[#1659B3] transition-colors whitespace-nowrap cursor-pointer"
             >
               Devam Et: Klasik Reflü (7 Gün)
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -332,8 +337,8 @@ export const AssessmentView = memo(function AssessmentView({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E6EFF8]">
             <button
               type="button"
-              onClick={() => setStep('rsi')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#DCE7F3] text-xs font-medium text-[#0F233A] hover:bg-[#F4F8FC] cursor-pointer"
+              onClick={() => goToStep('rsi')}
+              className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-lg border border-[#DCE7F3] text-xs font-medium text-[#0F233A] hover:bg-[#F4F8FC] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               RSI Bölümüne Dön
