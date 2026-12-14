@@ -18,7 +18,12 @@ const SEVERITY_LABELS: Record<number, { label: string; activeClass: string }> = 
   5: { label: 'Yoğun', activeClass: 'bg-[#DC2626] text-white' },
 };
 
-const SYMPTOM_META_LIST = Object.values(SYMPTOM_CATALOG);
+const GERD_SYMPTOM_LIST = Object.values(SYMPTOM_CATALOG).filter(
+  (m) => m.axis === 'GERD'
+);
+const LPR_SYMPTOM_LIST = Object.values(SYMPTOM_CATALOG).filter(
+  (m) => m.axis === 'LPR'
+);
 
 interface LogDraftEditorProps {
   logs: RefluxLogEntry[];
@@ -250,10 +255,16 @@ export const LogDraftEditor = memo(function LogDraftEditor({
                   key={sym.code}
                   className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-[#0F233A]">{meta.label}</span>
-                    <span className="ml-2 text-xs text-[#688099]">
-                      · {meta.axis === 'LPR' ? 'Sessiz Reflü (LPR)' : 'Klasik Reflü (GERD)'}
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                        meta.axis === 'LPR'
+                          ? 'bg-[#EBF4FF] text-[#155CC0] border-[#CBE0FA]'
+                          : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                      }`}
+                    >
+                      {meta.axis === 'LPR' ? 'Sessiz Reflü (LPR · Boğaz)' : 'Klasik Reflü (GERD · Mide)'}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -299,11 +310,20 @@ export const LogDraftEditor = memo(function LogDraftEditor({
             onChange={(e) => onChangeSelectedSymptom(e.target.value as SymptomCode)}
             className="flex-1 min-w-0 min-h-10 px-3 py-2 rounded-lg border border-[#C6D9ED] bg-white text-base sm:text-xs text-[#0F233A]"
           >
-            {SYMPTOM_META_LIST.map((meta) => (
-              <option key={meta.code} value={meta.code}>
-                {meta.label} ({meta.axis})
-              </option>
-            ))}
+            <optgroup label="Sessiz Reflü (LPR · Boğaz & Ses)">
+              {LPR_SYMPTOM_LIST.map((meta) => (
+                <option key={meta.code} value={meta.code}>
+                  {meta.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Klasik Reflü (GERD · Mide & Göğüs)">
+              {GERD_SYMPTOM_LIST.map((meta) => (
+                <option key={meta.code} value={meta.code}>
+                  {meta.label}
+                </option>
+              ))}
+            </optgroup>
           </select>
           <button
             type="button"

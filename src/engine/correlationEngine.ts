@@ -381,9 +381,18 @@ export function evaluateAssessment(
   const gerdqRegurgFreqIndex = safeGerdq[1] ?? 0;
 
   const highLpr = rsiTotal > 13;
-  // Classic GERD frequent if heartburn/regurg >= 2-3 days/wk (index >= 2) or total burden >= 6
+  // Classic GERD frequent if core reflux symptoms (heartburn/regurgitation) occur >= 2-3 days/wk
+  // OR combined core reflux impact (heartburn + regurgitation + night disruption + antacid need) >= 4.
+  // Isolated epigastric pain / nausea without classic reflux items is NOT mislabeled as GERD_DOMINANT.
+  const coreGerdScore =
+    gerdqHeartburnFreqIndex +
+    gerdqRegurgFreqIndex +
+    (safeGerdq[4] ?? 0) +
+    (safeGerdq[5] ?? 0);
   const highGerd =
-    gerdqHeartburnFreqIndex >= 2 || gerdqRegurgFreqIndex >= 2 || gerdqBurdenScore >= 6;
+    gerdqHeartburnFreqIndex >= 2 ||
+    gerdqRegurgFreqIndex >= 2 ||
+    coreGerdScore >= 4;
 
   let profileType: AssessmentRecord['profileType'];
   if (highLpr && highGerd) {

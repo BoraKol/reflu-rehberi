@@ -1,4 +1,5 @@
 import {
+  isNegatedInClause,
   normalizeTurkishForMatch,
   normalizeTurkishKeepLength,
 } from '../lib/turkish';
@@ -129,6 +130,10 @@ export function detectRedFlags(rawText: string): RedFlagDetectionResult {
     for (let p = 0; p < rule.patterns.length; p++) {
       const match = rule.patterns[p].exec(normalized);
       if (match && typeof match.index === 'number') {
+        // Respect explicit same-clause negation (e.g. "yutma güçlüğü yok", "kanlı kusma olmadı")
+        if (isNegatedInClause(normalized, match.index, match.index + match[0].length, 'symptom')) {
+          continue;
+        }
         const originalPhrase = cleanedRaw
           .slice(match.index, match.index + match[0].length)
           .trim();

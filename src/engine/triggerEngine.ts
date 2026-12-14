@@ -1,6 +1,7 @@
 import { FOOD_DATABASE } from '../data/foodDatabase';
 import {
   escapeRegex,
+  isNegatedInClause,
   normalizeTurkishForMatch,
   normalizeTurkishKeepLength,
 } from '../lib/turkish';
@@ -163,11 +164,23 @@ export function matchFoodItem(rawFoodName: string): LoggedFoodItem {
 const SYMPTOM_OFFLINE_PATTERNS: readonly { code: SymptomCode; patterns: readonly RegExp[] }[] = [
   {
     code: 'HEARTBURN',
-    patterns: [/\bmide\w*\s+yan/, /\bgogus\w*\s+yan/, /\beksime/, /\byanma\b/],
+    // Strictly chest/stomach heartburn (never misclassify "boğazda yanma" as GERD HEARTBURN!)
+    patterns: [
+      /\bmide\w*\s+(?:yan\w*|eksi\w*)/,
+      /\bgogus\w*\s+yan\w*/,
+      /\beksime\w*/,
+      /(?<!\bbogaz\w*\s)(?<!\byutak\w*\s)\b(?:mide\s+asid\w*|gogs\w*\s+yan\w*)/,
+    ],
   },
   {
     code: 'REGURGITATION',
-    patterns: [/\baci\s+su/, /\beksi\s+su/, /\bagz\w*\s+(aci|eksi|yemek)\s+gel/, /\bregurjit/],
+    patterns: [
+      /\baci\s+su/,
+      /\beksi\s+su/,
+      /\bagz\w*\s+(?:aci|eksi|yemek|mide\s+suyu)\s+gel/,
+      /\bmide\s+suyu\s+gel/,
+      /\bregurjit/,
+    ],
   },
   {
     code: 'UPPER_ABDOMINAL_PAIN',
@@ -183,7 +196,13 @@ const SYMPTOM_OFFLINE_PATTERNS: readonly { code: SymptomCode; patterns: readonly
   },
   {
     code: 'HOARSENESS',
-    patterns: [/\bses\s+kisik/, /\bsesim\s+kisil/, /\bses\s+catallan/],
+    patterns: [
+      /\bses\s+kisik/,
+      /\bsesim\s+kisil/,
+      /\bses\s+catallan/,
+      /\bseste\s+yorgunluk/,
+      /\bsesim\s+degis/,
+    ],
   },
   {
     code: 'THROAT_CLEARING',
@@ -191,11 +210,16 @@ const SYMPTOM_OFFLINE_PATTERNS: readonly { code: SymptomCode; patterns: readonly
   },
   {
     code: 'EXCESS_THROAT_MUCUS',
-    patterns: [/\bgeniz\s+akinti/, /\bbogaz\w*\s+(balgam|salgi)/],
+    patterns: [/\bgeniz\s+akinti/, /\bbogaz\w*\s+(?:balgam|salgi)/],
   },
   {
     code: 'POST_MEAL_COUGH',
-    patterns: [/\byemek\w*\s+sonra\w*\s+oksur/, /\buzaninca\s+oksur/, /\byatinca\s+oksur/],
+    patterns: [
+      /\byemek\w*\s+sonra\w*\s+oksur/,
+      /\buzaninca\s+oksur/,
+      /\byatinca\s+oksur/,
+      /\byattigimda\s+oksur/,
+    ],
   },
   {
     code: 'PERSISTENT_COUGH',
@@ -203,11 +227,14 @@ const SYMPTOM_OFFLINE_PATTERNS: readonly { code: SymptomCode; patterns: readonly
   },
   {
     code: 'GLOBUS_LUMP',
-    patterns: [/\bbogaz\w*\s+(yumru|dugum|bir\s+sey\s+var|takilma\s+hissi)/, /\bglobus/],
+    patterns: [
+      /\bbogaz\w*\s+(?:yumru|dugum|bir\s+sey\s+var|takilma(?:\s+hissi)?|dolgunluk)/,
+      /\bglobus/,
+    ],
   },
   {
     code: 'THROAT_IRRITATION',
-    patterns: [/\bbogaz\w*\s+(gicik|yanma|kuruluk|tahris)/, /\bgicik\b/],
+    patterns: [/\bbogaz\w*\s+(?:gicik|yanma|kuruluk|tahris)/, /\bgicik\b/],
   },
 ];
 
@@ -236,10 +263,20 @@ export function parseTextOfflineFallback(rawText: string): OfflineParseOutput {
   for (let i = 0; i < PRECOMPUTED_ALIAS_CANDIDATES.length; i++) {
     const candidate = PRECOMPUTED_ALIAS_CANDIDATES[i];
     if (matchedIds.has(candidate.foodId)) continue;
-    if (workingText.includes(candidate.aliasNorm) && candidate.regex.test(workingText)) {
-      matchedIds.add(candidate.foodId);
-      foundFoods.push(candidate.original);
-      workingText = workingText.replace(candidate.aliasNorm, ' ');
+    if (!workingText.includes(candidate.aliasNorm)) continue;
+    const match = candidate.regex.exec(workingText);
+    if (match && typeof match.index === 'number') {
+      const start = match.index + match[1].length;
+      const end = start + candidate.aliasNorm.length;
+      // Skip foods explicitly negated in the same clause (e.g. "domates olmadan", "kahve icmedim")
+      if (!isNegatedInClause(workingText, start, end, 'food')) {
+        matchedIds.add(candidate.foodId);
+        foundFoods.push(candidate.original);
+      }
+      workingText =
+        workingText.slice(0, start) +
+        ' '.repeat(candidate.aliasNorm.length) +
+        workingText.slice(end);
     }
   }
 
@@ -264,7 +301,19 @@ export function parseTextOfflineFallback(rawText: string): OfflineParseOutput {
   for (let i = 0; i < SYMPTOM_OFFLINE_PATTERNS.length; i++) {
     const entry = SYMPTOM_OFFLINE_PATTERNS[i];
     if (seenSymptoms.has(entry.code)) continue;
-    if (entry.patterns.some((p) => p.test(normalized))) {
+
+    let hasActiveSymptom = false;
+    for (let p = 0; p < entry.patterns.length; p++) {
+      const m = entry.patterns[p].exec(normalized);
+      if (m && typeof m.index === 'number') {
+        if (!isNegatedInClause(normalized, m.index, m.index + m[0].length, 'symptom')) {
+          hasActiveSymptom = true;
+          break;
+        }
+      }
+    }
+
+    if (hasActiveSymptom) {
       if (entry.code === 'PERSISTENT_COUGH' && seenSymptoms.has('POST_MEAL_COUGH')) {
         continue;
       }
@@ -303,7 +352,28 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     label: 'Sitrik Asit / Asitlik Düzenleyici (E330)',
     mechanism: 'ACIDIC_PEPSIN_TRIGGER',
     reason: 'Yüksek asitlik ekler; özellikle sessiz reflüde (LPR) boğazdaki pepsin enzimini aktive edebilir.',
-    terms: ['sitrik asit', 'citric acid', 'e330', 'e 330', 'fosforik asit', 'phosphoric acid', 'e338', 'malik asit', 'askorbik asit'],
+    terms: [
+      'sitrik asit',
+      'citric acid',
+      'e330',
+      'e 330',
+      'e-330',
+      'fosforik asit',
+      'phosphoric acid',
+      'e338',
+      'e-338',
+      'malik asit',
+      'malic acid',
+      'askorbik asit',
+      'tartarik asit',
+      'tartaric acid',
+      'e334',
+      'laktik asit',
+      'e270',
+      'limon suyu',
+      'lemon juice',
+      'limon tuzu',
+    ],
   },
   {
     id: 'tomato-paste',
@@ -317,14 +387,26 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     label: 'Kafein / Kahve / Çay Ekstraktı',
     mechanism: 'LES_RELAXANT',
     reason: 'Kafein alt yemek borusu kapağını (LES) gevşetebilir.',
-    terms: ['kafein', 'caffeine', 'kahve ekstrakti', 'cozunebilir kahve', 'siyah cay ekstrakti', 'guarana'],
+    terms: [
+      'kafein',
+      'caffeine',
+      'kahve ekstrakti',
+      'cozunebilir kahve',
+      'siyah cay ekstrakti',
+      'yesil cay ekstrakti',
+      'cay ekstrakti',
+      'tea extract',
+      'black tea',
+      'guarana',
+      'taurin',
+    ],
   },
   {
     id: 'cocoa-chocolate',
     label: 'Kakao / Çikolata',
     mechanism: 'LES_RELAXANT',
     reason: 'Kakao metilksantinleri (teobromin) ve kakao yağı LES kapağını gevşetebilir.',
-    terms: ['kakao', 'cocoa', 'cikolata', 'chocolate', 'kakao yagi', 'kakao kitlesi'],
+    terms: ['kakao', 'cocoa', 'cikolata', 'chocolate', 'kakao yagi', 'kakao kitlesi', 'kakao tozu', 'cocoa butter', 'cocoa powder'],
   },
   {
     id: 'mint-menthol',
@@ -338,7 +420,7 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     label: 'Acı Biber / Pul Biber / Kapsaisin',
     mechanism: 'MUCOSAL_IRRITANT',
     reason: 'Kapsaisin yemek borusu ve boğaz mukozasını doğrudan uyarabilir.',
-    terms: ['aci biber', 'pul biber', 'kirmizi biber ekstrakti', 'kapsaisin', 'chili', 'chilli', 'cayenne', 'jalapeno', 'isot', 'aci toz biber'],
+    terms: ['aci biber', 'pul biber', 'kirmizi biber ekstrakti', 'kapsaisin', 'chili', 'chilli', 'cayenne', 'jalapeno', 'isot', 'aci toz biber', 'karabiber', 'black pepper'],
   },
   {
     id: 'vinegar',
@@ -349,10 +431,10 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
   },
   {
     id: 'onion-garlic',
-    label: 'Soğan / Sarımsak Tozu',
+    label: 'Soğan / Sarımsak',
     mechanism: 'MUCOSAL_IRRITANT',
-    reason: 'Aromatik soğan ve sarımsak konsantreleri hassas bireylerde reflüyü tetikleyebilir.',
-    terms: ['sogan tozu', 'sarimsak tozu', 'onion powder', 'garlic powder', 'kurutulmus sogan', 'kurutulmus sarimsak', 'sogan ekstrakti'],
+    reason: 'Aromatik soğan ve sarımsak bileşenleri hassas bireylerde reflüyü tetikleyebilir.',
+    terms: ['sogan tozu', 'sarimsak tozu', 'onion powder', 'garlic powder', 'kurutulmus sogan', 'kurutulmus sarimsak', 'sogan ekstrakti', 'sarimsak', 'sogan'],
   },
   {
     id: 'carbonation',

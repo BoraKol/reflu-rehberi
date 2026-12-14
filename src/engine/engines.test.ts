@@ -815,3 +815,64 @@ test('productSummary strips trailing foreign translations, avoids Dutch/English 
   assert.ok(brokenOcrBullets.some((b) => /Siyah Çay Ekstraktı/i.test(b)));
   assert.ok(brokenOcrBullets.some((b) => /Sitrik Asit/i.test(b)));
 });
+
+test('clinical determinism: Turkish negation, GERD vs LPR separation, food mechanism consistency, and GerdQ core logic', () => {
+  // 1. Negated symptom must NOT be logged as active symptom
+  const calmMeal = parseTextOfflineFallback('Yulaf ve muz yedim, mide yanması olmadı');
+  assert.equal(calmMeal.symptoms.length, 0);
+  assert.ok(calmMeal.foods.length >= 2);
+
+  // 2. Mixed negated + active symptom across conjunction ("ama")
+  const mixedClause = parseTextOfflineFallback('Boğazda gıcık yok ama hafif mide yanması var');
+  assert.deepEqual(
+    mixedClause.symptoms.map((s) => s.code),
+    ['HEARTBURN']
+  );
+
+  // 3. "Boğazımda yanma" is LPR (THROAT_IRRITATION), NEVER GERD (HEARTBURN)
+  const throatBurn = parseTextOfflineFallback('Boğazımda yanma ve kuruluk başladı');
+  assert.deepEqual(
+    throatBurn.symptoms.map((s) => s.code),
+    ['THROAT_IRRITATION']
+  );
+
+  // 4. Negated food excluded ("domates olmadan salatalık yedim")
+  const negatedFood = parseTextOfflineFallback('Domates olmadan salatalık yedim');
+  assert.ok(
+    negatedFood.foods.some((f) => matchFoodItem(f).matchedFoodId === 'salatalik')
+  );
+  assert.ok(
+    !negatedFood.foods.some((f) => matchFoodItem(f).matchedFoodId === 'cig-domates')
+  );
+
+  // 5. Negated red flag does not false-alarm, active red flag always fires
+  assert.equal(detectRedFlags('Yutma güçlüğü yok, sadece hafif boğaz gıcığı var').hasRedFlag, false);
+  assert.equal(detectRedFlags('Yutma güçlüğü var, lokma takılıyor').hasRedFlag, true);
+
+  // 6. Food database internal consistency: no badge-vs-mechanism contradictions
+  for (const item of FOOD_DATABASE) {
+    if (item.consensusLevel === 'generally_tolerated') {
+      assert.ok(
+        item.mechanisms.includes('GENERALLY_WELL_TOLERATED'),
+        `${item.id} should include GENERALLY_WELL_TOLERATED`
+      );
+    } else {
+      assert.ok(
+        !item.mechanisms.includes('GENERALLY_WELL_TOLERATED'),
+        `${item.id} (${item.consensusLevel}) must not contradict itself with GENERALLY_WELL_TOLERATED`
+      );
+    }
+  }
+
+  // 7. Accurate food categorizations: soğuk çay (non-carbonated), domates çorbası, cips
+  assert.equal(matchFoodItem('soğuk çay').matchedFoodId, 'soguk-cay');
+  assert.equal(matchFoodItem('domates çorbası').matchedFoodId, 'domates-corbasi');
+  assert.equal(matchFoodItem('cips').matchedFoodId, 'kizartma');
+
+  // 8. Isolated epigastric pain + nausea without classic reflux items is NOT mislabeled GERD_DOMINANT
+  const nonRefluxDyspepsia = evaluateAssessment(
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 3, 3, 0, 0]
+  );
+  assert.equal(nonRefluxDyspepsia.profileType, 'LOW_SYMPTOM');
+});
