@@ -81,8 +81,8 @@ export function useHealthData({
     } catch {
       if (active) {
         notify({
-          title: 'Oturum senkronizasyonu bekleniyor',
-          description: 'Veri bağlantısı yenilenemedi; sayfayı yenileyerek tekrar deneyebilirsiniz.',
+          title: 'Bağlantı yenileniyor',
+          description: 'Veri bağlantısı kurulamadı; sayfayı yenileyerek tekrar deneyebilirsiniz.',
           variant: 'warning',
         });
       }
@@ -229,8 +229,8 @@ export function useHealthData({
       setCloudState((prev) => ({ ...prev, sleepShield: next }));
       void repository.saveSleepShield(user.uid, next).catch(() => {
         notify({
-          title: 'Senkronizasyon hatası',
-          description: 'Yemek–Uyku Kalkanı güncellenemedi.',
+          title: 'Güncelleme kaydedilemedi',
+          description: 'Yemek–Uyku Kalkanı şu an güncellenemedi.',
           variant: 'error',
         });
       });

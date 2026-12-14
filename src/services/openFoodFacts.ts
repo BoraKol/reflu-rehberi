@@ -249,9 +249,9 @@ export async function searchPackagedProducts(
         products: [],
         mode,
         serviceUnavailable: true,
-        warningTitle: 'Ürün veritabanı geçici olarak yoğun',
+        warningTitle: 'Ürün bilgileri şu an yüklenemedi',
         warningDescription:
-          'Open Food Facts şu an geçici olarak yanıt vermedi. Birkaç saniye sonra tekrar deneyebilirsiniz.',
+          'Ürün etiket arşivine geçici olarak ulaşılamadı. Birkaç saniye sonra tekrar deneyebilirsiniz.',
       };
     }
 
@@ -314,9 +314,9 @@ export async function searchPackagedProducts(
       products: [],
       mode,
       serviceUnavailable: true,
-      warningTitle: 'Ürün veritabanı geçici olarak yoğun',
+      warningTitle: 'Ürün bilgileri şu an yüklenemedi',
       warningDescription:
-        'Open Food Facts arama servisi şu an geçici olarak yanıt vermedi. Birkaç saniye sonra tekrar deneyebilirsiniz.',
+        'Ürün etiket arşivine geçici olarak ulaşılamadı. Birkaç saniye sonra tekrar deneyebilirsiniz.',
     };
   }
 

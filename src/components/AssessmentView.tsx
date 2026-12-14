@@ -370,7 +370,7 @@ export const AssessmentView = memo(function AssessmentView({
                   Değerlendirme Tarihi: {activeResult.dateStr}
                 </p>
                 <h2 className="text-xl font-semibold text-[#0F233A] mt-0.5">
-                  İki Eksenli Semptom Profili (GERD vs. Sessiz Reflü)
+                  Kişisel Belirti Özeti (Klasik Reflü &amp; Sessiz Reflü)
                 </h2>
               </div>
               <button
@@ -468,7 +468,7 @@ export const AssessmentView = memo(function AssessmentView({
                   Referans eşiği:{' '}
                   <strong className="font-mono text-[#0F233A]">13 üzeri</strong>{' '}
                   {activeResult.rsiTotal > 13
-                    ? '(Eşik üzerinde boğaz odaklı semptom yükü)'
+                    ? '(Eşik üzerinde boğaz odaklı belirti yoğunluğu)'
                     : '(Eşik değerin altında)'}
                 </p>
               </div>
@@ -478,12 +478,12 @@ export const AssessmentView = memo(function AssessmentView({
             <div className="p-5 rounded-xl border border-[#DCE7F3] bg-white space-y-2.5">
               <h3 className="text-sm font-semibold text-[#0F233A]">
                 {activeResult.profileType === 'LPR_DOMINANT'
-                  ? 'Dikkat Çeken Tablo: Mide Yanması Düşük, Boğaz Odaklı Semptomlar Yüksek'
+                  ? 'Öne Çıkan Durum: Mide Yanması Düşük, Boğaz Odaklı Belirtiler Daha Belirgin'
                   : activeResult.profileType === 'MIXED'
                     ? 'Karma Profil: Hem Klasik Reflü Hem Boğaz Odaklı Belirtiler Mevcut'
                     : activeResult.profileType === 'GERD_DOMINANT'
                       ? 'Klasik Reflü (GERD) Ağırlıklı Belirti Profili'
-                      : 'Genel Semptom Yükü Düşük Düzeyde'}
+                      : 'Genel Belirti Yoğunluğu Düşük Düzeyde'}
               </h3>
               <p className="text-sm text-[#455D75] leading-relaxed">
                 {activeResult.profileType === 'LPR_DOMINANT'

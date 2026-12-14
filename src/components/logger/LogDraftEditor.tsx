@@ -147,7 +147,7 @@ export const LogDraftEditor = memo(function LogDraftEditor({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[#0F233A]">Tespit Edilen Besinler</h3>
             <span className="text-xs text-[#688099]">
-              Genel Klinik Kılavuz vs. Kendi Geçmişin
+              Genel Bilgi vs. Kendi Geçmişin
             </span>
           </div>
 

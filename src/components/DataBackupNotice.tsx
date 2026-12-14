@@ -20,8 +20,8 @@ export const DataBackupNotice = memo(function DataBackupNotice({
   const handleDownload = useCallback(() => {
     const filename = exportStateAsJson(state);
     notify({
-      title: 'Şifrelenmemiş JSON yedeği indirildi',
-      description: `${filename} bilgisayarınıza kaydedildi. Dosya düz metin olduğundan güvenli bir yerde saklamanız önerilir.`,
+      title: 'Kişisel yedeğiniz indirildi',
+      description: `${filename} cihazınıza kaydedildi. Kişisel notlarınızı içerdiği için güvenli bir yerde saklamanız önerilir.`,
       variant: 'success',
       durationMs: 5200,
     });
@@ -29,7 +29,7 @@ export const DataBackupNotice = memo(function DataBackupNotice({
 
   return (
     <aside
-      aria-label="Veri gizliliği politikası ve yerel JSON yedekleme"
+      aria-label="Veri gizliliği ve kişisel yedek indirme"
       className="no-print bg-white border border-[#DCE7F3] rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-[0_6px_18px_-14px_rgba(15,35,58,0.16)]"
     >
       <div className="flex items-start gap-3 min-w-0">
@@ -39,10 +39,10 @@ export const DataBackupNotice = memo(function DataBackupNotice({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs font-semibold text-[#0F233A]">
-              Yerel JSON Yedekleme
+              Kişisel Yedek İndirme
             </p>
             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F0F6FC] border border-[#DCE7F3] font-mono tabular-nums text-[11px] font-medium text-[#155CC0]">
-              {logCount} kayıt · {assessmentCount} tarama
+              {logCount} kayıt · {assessmentCount} değerlendirme
             </span>
           </div>
           <p className="text-xs text-[#455D75] leading-relaxed">
@@ -52,13 +52,13 @@ export const DataBackupNotice = memo(function DataBackupNotice({
                 onClick={onOpenPrivacyPolicy}
                 className="font-semibold text-[#155CC0] underline underline-offset-2 hover:text-[#1D6FD6] cursor-pointer"
               >
-                Gizlilik politikamız
+                Gizlilik ilkelerimiz
               </button>
             ) : (
-              <span className="font-medium text-[#0F233A]">Gizlilik politikamız</span>
+              <span className="font-medium text-[#0F233A]">Gizlilik ilkelerimiz</span>
             )}{' '}
-            gereği veriler tarayıcıda saklanmaz. Tüm kayıtlarınızı cihazınıza{' '}
-            <span className="font-medium text-[#0F233A]">şifrelenmemiş JSON</span> olarak
+            gereği kayıtlarınız ortak cihazlarda bırakılmaz. Tüm notlarınızı istediğiniz zaman{' '}
+            <span className="font-medium text-[#0F233A]">kişisel yedek dosyası</span> olarak
             indirebilirsiniz; dosyayı güvendiğiniz cihazda saklamanız önerilir.
           </p>
         </div>

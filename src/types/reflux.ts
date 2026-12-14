@@ -125,7 +125,7 @@ export const SYMPTOM_CATALOG: Record<SymptomCode, SymptomMeta> = {
   },
   GLOBUS_LUMP: {
     code: 'GLOBUS_LUMP',
-    label: 'Boğazda yumru veya takılma hissi (globus)',
+    label: 'Boğazda yumru veya takılma hissi',
     shortLabel: 'Boğazda Yumru',
     axis: 'LPR',
   },

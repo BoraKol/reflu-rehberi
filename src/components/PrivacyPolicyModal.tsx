@@ -47,7 +47,7 @@ export const PrivacyPolicyModal = memo(function PrivacyPolicyModal({
                 Gizlilik Politikası
               </h2>
               <p className="text-xs text-[#455D75] leading-relaxed">
-                ReflüRehber&apos;de veri gizliliği, yerel depolama ve sunucu koruma ilkeleri
+                ReflüRehber&apos;de verilerinizin gizliliği, güvenliği ve kontrol ilkeleri
               </p>
             </div>
           </div>
@@ -76,30 +76,30 @@ export const PrivacyPolicyModal = memo(function PrivacyPolicyModal({
           <section className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F233A]">
               <HardDrive className="w-4 h-4 text-[#1D6FD6] shrink-0" aria-hidden="true" />
-              <h3>2. Yerel Depolama İlkeleri (Tarayıcıda Sıfır Sağlık Verisi)</h3>
+              <h3>2. Cihaz Gizliliği</h3>
             </div>
             <p className="text-xs text-[#455D75] leading-relaxed">
-              ReflüRehber kişisel sağlık kayıtlarınızı tarayıcının yerel depolama alanlarında saklamaz. Ortak veya kişisel bir cihazda oturumu kapattığınızda ekrandaki tüm veriler anında bellekten temizlenir. 14 günlük örnek önizleme verisi de yalnızca geçici olarak bellekte tutulur ve sayfa kapatıldığında silinir.
+              ReflüRehber kişisel sağlık kayıtlarınızı kullandığınız cihazda veya tarayıcıda geride bırakmaz. Ortak veya kişisel bir cihazda oturumu kapattığınızda ekrandaki tüm bilgiler anında kapatılır. 14 günlük örnek önizleme verisi de yalnızca geçicidir ve kapatıldığında silinir.
             </p>
           </section>
 
           <section className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F233A]">
               <Server className="w-4 h-4 text-[#1D6FD6] shrink-0" aria-hidden="true" />
-              <h3>3. Sunucuda Koruma ve Hesap İzolasyonu</h3>
+              <h3>3. Hesap Güvenliği ve Yalnızca Size Özel Erişim</h3>
             </div>
             <p className="text-xs text-[#455D75] leading-relaxed">
-              Hesabınızla giriş yaptığınızda verileriniz şifreli bağlantı (HTTPS/TLS) üzerinden iletilir ve sunucuda yalnızca kendi kullanıcı kimliğinize özel izole bir alanda korunur. Sunucu tarafı güvenlik kuralları, oturum doğrulaması yapılmadan veya farklı bir hesapla kayıtlarınıza erişilmesini engeller. E-posta/şifre ile açılan hesaplarda bulut erişimi e-posta doğrulaması tamamlandıktan sonra etkinleşir.
+              Hesabınızla giriş yaptığınızda kayıtlarınız güvenli şifreli bağlantı ile korunur ve yalnızca sizin hesabınıza özel alanda tutulur. Başka hiç kimse veya farklı bir hesap kayıtlarınıza erişemez. E-posta ile açılan hesaplarda kayıt güvenliği için e-posta doğrulaması istenir.
             </p>
           </section>
 
           <section className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F233A]">
               <Download className="w-4 h-4 text-[#1D6FD6] shrink-0" aria-hidden="true" />
-              <h3>4. Yerel JSON Yedekleme ve Kontrolünüz</h3>
+              <h3>4. Kişisel Yedek İndirme ve Tam Kontrol</h3>
             </div>
             <p className="text-xs text-[#455D75] leading-relaxed">
-              <strong>Analizler</strong> ve <strong>Doktor Raporu</strong> bölümlerindeki <strong>Verimi İndir</strong> butonuyla tüm kayıtlarınızı doğrudan bilgisayarınıza <strong>şifrelenmemiş (düz metin) JSON dosyası</strong> olarak yedekleyebilirsiniz. İndirilen dosya cihazınızda düz metin olarak saklandığından yalnızca güvendiğiniz cihazda tutmanız önerilir. Dilediğiniz kaydı uygulama içinden istediğiniz an silebilirsiniz.
+              <strong>Analizler</strong> ve <strong>Doktor Raporu</strong> bölümlerindeki <strong>Verimi İndir</strong> düğmesiyle tüm kayıtlarınızı istediğiniz zaman cihazınıza yedek dosyası olarak indirebilirsiniz. İndirdiğiniz dosyayı yalnızca güvendiğiniz cihazda saklamanız önerilir. Dilediğiniz kaydı uygulama içinden istediğiniz an silebilirsiniz.
             </p>
           </section>
 

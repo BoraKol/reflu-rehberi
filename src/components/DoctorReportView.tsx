@@ -199,8 +199,8 @@ export const DoctorReportView = memo(function DoctorReportView({
           <section className="space-y-3.5">
             <SectionHeading
               number={1}
-              title="Standart Tarama Puanları (RSI & Haftalık GERD)"
-              subtitle={latestAssessment ? `Son tarama: ${latestAssessment.dateStr}` : undefined}
+              title="Belirti Değerlendirme Özeti (Sessiz Reflü & Klasik Reflü)"
+              subtitle={latestAssessment ? `Son değerlendirme: ${latestAssessment.dateStr}` : undefined}
             />
 
             {latestAssessment && profileInfo ? (
@@ -276,7 +276,7 @@ export const DoctorReportView = memo(function DoctorReportView({
                 {/* Dominant Profile Card */}
                 <div className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] flex flex-col justify-between gap-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-[#455D75]">Baskın Semptom Ekseni</span>
+                    <span className="font-medium text-[#455D75]">Öne Çıkan Belirti Profili</span>
                     <Activity className="w-4 h-4 text-[#1D6FD6]" aria-hidden="true" />
                   </div>
                   <div className="space-y-1.5">
@@ -288,7 +288,7 @@ export const DoctorReportView = memo(function DoctorReportView({
                     <p className="text-[11px] text-[#455D75]">{profileInfo.desc}</p>
                   </div>
                   <p className="text-[11px] text-[#688099] font-mono tabular-nums">
-                    Toplam tamamlanan tarama: {assessments.length}
+                    Tamamlanan değerlendirme: {assessments.length}
                   </p>
                 </div>
               </div>
@@ -424,7 +424,7 @@ export const DoctorReportView = memo(function DoctorReportView({
 
             {observedPatterns.length === 0 ? (
               <div className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] text-xs text-[#688099]">
-                Minimum örneklem eşiğini (≥{MIN_SAMPLE_SIZE} kayıt) karşılayan kişisel tetikleyici örüntüsü henüz oluşmamıştır.
+                Aynı besin veya alışkanlık için henüz en az {MIN_SAMPLE_SIZE} kayda ulaşılmadığından kişisel tetikleyici örüntüsü oluşmamıştır.
               </div>
             ) : (
               <>

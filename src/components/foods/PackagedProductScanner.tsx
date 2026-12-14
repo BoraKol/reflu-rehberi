@@ -134,7 +134,7 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
         notify({
           title: 'Arama tamamlanamadı',
           description:
-            'Ürün veritabanına şu an ulaşılamadı. Lütfen birkaç saniye sonra tekrar deneyin.',
+            'Ürün bilgilerine şu an ulaşılamadı. Lütfen birkaç saniye sonra tekrar deneyin.',
           variant: 'warning',
         });
       }
@@ -329,7 +329,7 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
                         Olası Reflü Riskleri (Dikkat Edilmesi Gereken Bileşenler)
                       </h4>
                       <span className="text-[11px] font-medium text-[#FECACA]">
-                        Genel fizyolojik mekanizma · Tıbbi tavsiye değildir
+                        Genel beslenme bilgisi · Tıbbi tavsiye değildir
                       </span>
                     </div>
 

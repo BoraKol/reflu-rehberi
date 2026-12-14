@@ -2,35 +2,35 @@ import type { FoodItem, MechanismCode, ConsensusLevel, AcidCategory } from '../t
 
 export const MECHANISM_LABELS: Record<MechanismCode, { label: string; description: string }> = {
   ACIDIC_PEPSIN_TRIGGER: {
-    label: 'Asidik / Pepsin Tetikleyici',
-    description: 'Düşük pH profili nedeniyle yemek borusu ve boğaz dokusunda biriken pepsini yeniden aktive edebilir.',
+    label: 'Yüksek Asitli',
+    description: 'Asitli yapısı mideyi ve hassas boğaz dokusunu kolayca uyarabilir.',
   },
   LES_RELAXANT: {
-    label: 'LES Kapağını Gevşetebilir',
-    description: 'Alt yemek borusu büzücü kasının (LES) basıncını düşürerek mide içeriğinin yukarı kaçışını kolaylaştırabilir.',
+    label: 'Mide Kapağını Gevşetebilir',
+    description: 'Mide ile yemek borusu arasındaki kapağın gevşemesini kolaylaştırarak yukarı kaçışı artırabilir.',
   },
   HIGH_FAT_SLOW_EMPTYING: {
-    label: 'Yüksek Yağ / Yavaş Boşalma',
-    description: 'Midenin boşalma süresini uzatır; mide içi basınç arttıkça reflü olasılığı yükselir.',
+    label: 'Yüksek Yağ / Ağır Sindirim',
+    description: 'Midenin boşalmasını geciktirir; doluluk arttıkça reflü hissi kolaylaşabilir.',
   },
   MUCOSAL_IRRITANT: {
-    label: 'Mukoza Tahriş Edici',
-    description: 'Hassaslaşmış yemek borusu ve boğaz mukozasını doğrudan temas yoluyla uyarabilir.',
+    label: 'Boğaz / Mide Tahriş Edici',
+    description: 'Hassaslaşmış yemek borusunu ve boğazı doğrudan temasla uyarabilir.',
   },
   CARBONATED_PRESSURE: {
-    label: 'Gaz Basıncı / Şişkinlik',
-    description: 'Midede gaz birikimi ve geğirme refleksi üzerinden asit/pepsin buharının yukarı çıkmasını tetikleyebilir.',
+    label: 'Gaz ve Şişkinlik',
+    description: 'Midede gaz basıncı ve geğirme yaratarak yukarı kaçışı tetikleyebilir.',
   },
   GENERALLY_WELL_TOLERATED: {
-    label: 'Genelde İyi Tolere Edilir',
-    description: 'Düşük asitli ve düşük yağlı yapısı nedeniyle klinik beslenme rehberlerinde genellikle güvenli taban gıda olarak yer alır.',
+    label: 'Genelde Rahat Tüketilir',
+    description: 'Düşük asitli ve hafif yapısı nedeniyle çoğu kişi tarafından rahatça tolere edilir.',
   },
 };
 
 export const ACID_CATEGORY_LABELS: Record<AcidCategory, string> = {
-  HIGH_ACID_PEPSIN_RISK: 'Yüksek Asitli Profil (Pepsin Riski)',
-  MODERATE_ACID: 'Orta Asitlik / Değişken',
-  LOW_ACID_ALKALINE: 'Düşük Asitli / Nötr Profil',
+  HIGH_ACID_PEPSIN_RISK: 'Yüksek Asitli',
+  MODERATE_ACID: 'Orta Asitli',
+  LOW_ACID_ALKALINE: 'Düşük Asitli / Hafif',
 };
 
 export const CONSENSUS_LABELS: Record<ConsensusLevel, string> = {
@@ -40,7 +40,7 @@ export const CONSENSUS_LABELS: Record<ConsensusLevel, string> = {
 };
 
 const STD_REMINDER =
-  'ACG kılavuzuna göre tetikleyiciler kişiden kişiye değişir; kendi kayıtlarınız en güvenilir ölçüttür.';
+  'Tetikleyiciler kişiden kişiye değişir; kendi kayıtlarınız en güvenilir ölçüttür.';
 
 export const FOOD_DATABASE: FoodItem[] = [
   // --- SOS & BAHARAT / ASİDİK TEMELLER ---
@@ -52,8 +52,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'HIGH_ACID_PEPSIN_RISK',
     consensusLevel: 'common_trigger',
     mechanisms: ['ACIDIC_PEPSIN_TRIGGER', 'MUCOSAL_IRRITANT'],
-    whyItMatters: 'Konsantre domates içeriği yüksek asitlik taşır ve hassas yemek borusu mukozasını doğrudan uyarabilir.',
-    lprSpecificNote: 'Sessiz reflüde boğaz dokusuna tutunmuş pepsin enzimini asidik ortamla yeniden aktive edebilir.',
+    whyItMatters: 'Konsantre domates içeriği yüksek asit taşır ve hassas yemek borusunu doğrudan uyarabilir.',
+    lprSpecificNote: 'Sessiz reflüde yüksek asitli soslar boğazdaki hassasiyeti ve gıcığı kolayca artırabilir.',
     evidenceBasis: 'ACG Kılavuzu / Genel Klinik Uzlaşı',
     personalReminder: STD_REMINDER,
   },
@@ -91,8 +91,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'HIGH_ACID_PEPSIN_RISK',
     consensusLevel: 'common_trigger',
     mechanisms: ['ACIDIC_PEPSIN_TRIGGER', 'MUCOSAL_IRRITANT'],
-    whyItMatters: 'Yoğun isot/acı biber, domates-biber salçası ve genellikle üzerine sıkılan nar ekşisi/limon nedeniyle güçlü mukoza tahriş edicidir.',
-    lprSpecificNote: 'Nar ekşisi ve limon ilavesi boğaz mukozasındaki pepsin aktivitesini belirgin biçimde artırabilir.',
+    whyItMatters: 'Yoğun isot, domates-biber salçası ve üzerine sıkılan nar ekşisi/limon birleşimi yemek borusu ve boğazı kolayca tahriş edebilir.',
+    lprSpecificNote: 'Nar ekşisi ve limon ilavesi boğazdaki yanma ve gıcık hissini belirgin biçimde artırabilir.',
     evidenceBasis: 'Fizyolojik Mekanizma',
     personalReminder: STD_REMINDER,
   },
@@ -104,8 +104,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'MODERATE_ACID',
     consensusLevel: 'common_trigger',
     mechanisms: ['MUCOSAL_IRRITANT'],
-    whyItMatters: 'Kapsaisin bileşiği yemek borusundaki ağrı reseptörlerini uyarır ve bazı bireylerde mide boşalmasını yavaşlatabilir.',
-    lprSpecificNote: 'Boğaz ve ses telleri mukozasında tahriş hissini ve öksürük duyarlılığını artırabilir.',
+    whyItMatters: 'Acı biberdeki yakıcı bileşen yemek borusunda yanma hissini uyarabilir ve bazı kişilerde mide boşalmasını yavaşlatabilir.',
+    lprSpecificNote: 'Boğaz ve ses tellerinde tahriş hissini ve öksürük duyarlılığını artırabilir.',
     evidenceBasis: 'ACG Kılavuzu / Genel Klinik Uzlaşı',
     personalReminder: STD_REMINDER,
   },
@@ -222,8 +222,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'HIGH_ACID_PEPSIN_RISK',
     consensusLevel: 'common_trigger',
     mechanisms: ['ACIDIC_PEPSIN_TRIGGER', 'CARBONATED_PRESSURE'],
-    whyItMatters: 'Hem karbonasyon nedeniyle mide içi basıncı ve geğirmeyi artırır hem de fosforik/sitrik asit içeriğiyle yüksek asit yükü taşır.',
-    lprSpecificNote: 'Sessiz reflüde gaz kabarcıklarıyla yukarı taşınan asidik aerosol boğazdaki pepsini doğrudan uyarabilir.',
+    whyItMatters: 'Hem gazlı yapısı nedeniyle midede şişkinlik ve geğirmeyi artırır hem de yüksek asit yükü taşır.',
+    lprSpecificNote: 'Sessiz reflüde gaz kabarcıklarıyla yukarı çıkan asitli içerik boğazda gıcık ve yanmayı kolayca artırabilir.',
     evidenceBasis: 'LPR Düşük Asit Protokolü',
     personalReminder: STD_REMINDER,
   },
@@ -235,8 +235,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'HIGH_ACID_PEPSIN_RISK',
     consensusLevel: 'common_trigger',
     mechanisms: ['ACIDIC_PEPSIN_TRIGGER', 'LES_RELAXANT'],
-    whyItMatters: 'Gazlı olmasa da hazır soğuk çaylar genellikle yüksek sitrik asit (E330) ve çay ekstraktı kaynaklı kafein içerir; asit ve kafein birleşimi reflüyü tetikleyebilir.',
-    lprSpecificNote: 'Sessiz reflüde sitrik asit boğazdaki pepsin enzimini hızla aktive ederek gıcık ve boğaz temizleme hissini artırabilir.',
+    whyItMatters: 'Gazlı olmasa da hazır soğuk çaylar genellikle yüksek sitrik asit ve çay kaynaklı kafein içerir; asit ve kafein birleşimi reflüyü tetikleyebilir.',
+    lprSpecificNote: 'Sessiz reflüde yüksek asitli içecekler boğazda gıcık ve boğaz temizleme hissini kolayca artırabilir.',
     evidenceBasis: 'LPR Düşük Asit Protokolü',
     personalReminder: STD_REMINDER,
   },
@@ -450,7 +450,7 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'MODERATE_ACID',
     consensusLevel: 'common_trigger',
     mechanisms: ['HIGH_FAT_SLOW_EMPTYING', 'LES_RELAXANT'],
-    whyItMatters: 'Derin yağda kızartılmış gıdalar ve cipsler yüksek yağ oranıyla midede uzun süre kalır; kolesistokinin hormonunu uyararak alt yemek borusu kapağını (LES) gevşetebilir.',
+    whyItMatters: 'Derin yağda kızartılmış gıdalar ve cipsler yüksek yağ oranıyla midede uzun süre kalır ve mide kapağının gevşemesini kolaylaştırabilir.',
     evidenceBasis: 'ACG Kılavuzu / Genel Klinik Uzlaşı',
     personalReminder: STD_REMINDER,
   },
@@ -575,8 +575,8 @@ export const FOOD_DATABASE: FoodItem[] = [
     acidCategory: 'MODERATE_ACID',
     consensusLevel: 'common_trigger',
     mechanisms: ['LES_RELAXANT', 'HIGH_FAT_SLOW_EMPTYING'],
-    whyItMatters: 'Çikolatadaki metilksantinler (teobromin, kafein) ve kakao yağı alt yemek borusu kapağını (LES) gevşetir ve mide boşalmasını yavaşlatır.',
-    lprSpecificNote: 'Bitter çikolata daha yüksek teobromin/kafein içerdiği için sessiz reflüde sütlüden daha belirgin kapak gevşemesi yapabilir.',
+    whyItMatters: 'Çikolatadaki doğal kafein benzeri bileşenler ve kakao yağı mide kapağını gevşetebilir ve mide boşalmasını yavaşlatabilir.',
+    lprSpecificNote: 'Bitter çikolata daha yoğun kakao içerdiği için sessiz reflüde sütlüye göre daha belirgin hassasiyet yaratabilir.',
     evidenceBasis: 'ACG Kılavuzu / Genel Klinik Uzlaşı',
     personalReminder: STD_REMINDER,
   },

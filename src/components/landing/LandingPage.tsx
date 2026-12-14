@@ -57,10 +57,10 @@ const FEATURES: readonly FeatureCardItem[] = [
   },
   {
     id: 'logger',
-    title: 'Hızlı Kayıt & Kırmızı Bayrak Koruması',
-    tag: 'AI + Çevrimdışı',
+    title: 'Hızlı Kayıt & Önemli Belirti Uyarısı',
+    tag: '2 Saniyede Not',
     description:
-      'Doğal Türkçe metin, öğün fotoğrafı veya tek tık kısayollarla 2 saniyede kayıt. Alarm belirtileri için deterministik güvenlik uyarısı.',
+      'Türkçe yaz, fotoğraf ekle veya tek tık kısayollarla hızla not al. Beklenmemesi gereken önemli belirtiler için anında güvenlik uyarısı al.',
     ctaLabel: 'Hızlı Kayıt ekranını önizle',
     icon: PenLine,
     accentBg: 'bg-[#ECFDF5]',
@@ -68,10 +68,10 @@ const FEATURES: readonly FeatureCardItem[] = [
   },
   {
     id: 'foods',
-    title: '63+ Besin Rehberi & Barkod Tarayıcı',
-    tag: 'Open Food Facts',
+    title: '65+ Besin Rehberi & Paketli Ürün Kontrolü',
+    tag: 'Etiket Kontrolü',
     description:
-      'Uydurma pH rakamı olmadan fizyolojik mekanizmaya göre kategorize besinler ve paketli ürünlerde sitrik asit, kafein, yüksek yağ taraması.',
+      'Mide ve boğaz üzerindeki etkisine göre gruplanmış besinler ve paketli ürünlerde sitrik asit, kafein, yüksek yağ gibi olası tetikleyici kontrolü.',
     ctaLabel: 'Besin rehberini önizle',
     icon: Search,
     accentBg: 'bg-[#FFFBEB]',
@@ -82,7 +82,7 @@ const FEATURES: readonly FeatureCardItem[] = [
     title: 'Kişisel Tetikleyici Dedektifi',
     tag: 'En az 3 kayıt kuralı',
     description:
-      'Tesadüfi çıkarım yapmayan saf matematik korelasyon motoru, 30 günlük GERD vs. LPR grafiği ve saat bazlı yemek–belirti zaman çizgisi.',
+      'Tek bir günden acele sonuç çıkarmadan, kendi kayıtlarından gerçek tekrar oranlarını, 30 günlük belirti grafiğini ve yemek–belirti zaman çizgisini gör.',
     ctaLabel: 'Dedektif analizini önizle',
     icon: BarChart3,
     accentBg: 'bg-[#EBF4FF]',
@@ -90,10 +90,10 @@ const FEATURES: readonly FeatureCardItem[] = [
   },
   {
     id: 'assessment',
-    title: 'Belirti Değerlendirme (RSI & GERD)',
+    title: 'Belirti Değerlendirme (Mide & Boğaz)',
     tag: 'İki Eksenli Profil',
     description:
-      '9 maddelik Belafsky Sessiz Reflü (RSI) ve 6 maddelik haftalık Klasik Reflü sıklık değerlendirmesiyle kendi semptom profilini takip et.',
+      '9 maddelik Sessiz Reflü ve 6 maddelik haftalık Klasik Reflü sorularıyla belirtilerinin daha çok mide mi yoksa boğaz ağırlıklı mı seyrettiğini takip et.',
     ctaLabel: 'Değerlendirmeyi önizle',
     icon: ClipboardCheck,
     accentBg: 'bg-[#F0F7FF]',
@@ -102,9 +102,9 @@ const FEATURES: readonly FeatureCardItem[] = [
   {
     id: 'report',
     title: 'Tek Sayfalık A4 Doktor Raporu',
-    tag: 'Yazdır & JSON Yedek',
+    tag: 'Yazdır & Yedekle',
     description:
-      'Hekim görüşmelerine hazırlanmak için tarama puanları, tetikleyici oranları ve yemek–uyku ortalamasını içeren yazdırılabilir A4 özet.',
+      'Doktor randevularına hazırlanmak için değerlendirme puanlarını, olası tetikleyici oranlarını ve yemek–uyku ortalamanı içeren yazdırılabilir A4 özet.',
     ctaLabel: 'Doktor raporunu önizle',
     icon: FileText,
     accentBg: 'bg-[#ECFDF5]',
@@ -123,7 +123,7 @@ const HOW_IT_WORKS = [
     step: '02',
     title: 'Kendi Örüntünü Keşfet',
     detail:
-      'Aynı besin veya geç öğün en az 3 kez kaydedildiğinde, genel klinik bilgi ile senin kişisel verin yan yana karşılaştırılır.',
+      'Aynı besin veya geç öğün en az 3 kez kaydedildiğinde, genel beslenme bilgisi ile senin kişisel deneyimlerin yan yana karşılaştırılır.',
   },
   {
     step: '03',
@@ -273,7 +273,7 @@ export const LandingPage = memo(function LandingPage({
               <div className="lg:col-span-7 space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBF4FF] border border-[#CBE0FA] text-xs font-semibold text-[#155CC0]">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>GERD &amp; Sessiz Reflü (LPR) Kişisel Takip Rehberi</span>
+                  <span>Klasik Reflü ve Sessiz Reflü Kişisel Takip Rehberi</span>
                 </div>
 
                 <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0F233A] leading-[1.15]">
@@ -282,7 +282,7 @@ export const LandingPage = memo(function LandingPage({
                 </h1>
 
                 <p className="text-base sm:text-[17px] text-[#455D75] leading-relaxed max-w-2xl">
-                  ReflüRehber; klasik reflü (GERD) ve sessiz reflü (LPR) belirtilerini aynı çatı altında izleyen, genel klinik uzlaşıyı senin kişisel gözlemlerinden şeffaf biçimde ayıran ve uydurma tahmin üretmeyen sade bir takip günlüğüdür.
+                  ReflüRehber; mide yanması gibi klasik reflü belirtileri ile boğazda gıcık ve ses kısıklığı gibi sessiz reflü belirtilerini birlikte izleyen, genel beslenme bilgilerini senin kişisel gözlemlerinden net biçimde ayıran sade bir takip günlüğüdür.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
@@ -425,7 +425,7 @@ export const LandingPage = memo(function LandingPage({
                           <div className="h-full w-4/5 rounded-full bg-[#B91C1C]" />
                         </div>
                         <p className="text-[11px] text-[#688099]">
-                          Minimum örneklem koruması (≥3 kayıt) aktif · Halüsinasyonsuz saf oran
+                          En az 3 kayıt kuralı aktif · Yalnızca kendi kayıtlarından hesaplanır
                         </p>
                       </div>
                     </div>
@@ -487,16 +487,16 @@ export const LandingPage = memo(function LandingPage({
         <section aria-label="Öne çıkan metrikler" className="bg-white border-b border-[#DCE7F3]">
           <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             <div>
-              <p className="font-mono text-2xl font-bold text-[#155CC0] tabular-nums">63+</p>
-              <p className="text-xs text-[#455D75] mt-0.5">Doğrulanmış Türkçe besin kaydı</p>
+              <p className="font-mono text-2xl font-bold text-[#155CC0] tabular-nums">65+</p>
+              <p className="text-xs text-[#455D75] mt-0.5">Türkçe besin rehberi kaydı</p>
             </div>
             <div>
               <p className="font-mono text-2xl font-bold text-[#0F233A] tabular-nums">≥ 3</p>
-              <p className="text-xs text-[#455D75] mt-0.5">Minimum örneklem koruması</p>
+              <p className="text-xs text-[#455D75] mt-0.5">En az 3 kayıtla güvenilir gözlem</p>
             </div>
             <div>
-              <p className="font-mono text-2xl font-bold text-[#047857] tabular-nums">0 Byte</p>
-              <p className="text-xs text-[#455D75] mt-0.5">Tarayıcıda bırakılan sağlık verisi</p>
+              <p className="font-mono text-2xl font-bold text-[#047857] tabular-nums">%100</p>
+              <p className="text-xs text-[#455D75] mt-0.5">Sana özel ve gizli kayıt alanı</p>
             </div>
             <div>
               <p className="font-mono text-2xl font-bold text-[#0F233A] tabular-nums">A4 PDF</p>
@@ -509,13 +509,13 @@ export const LandingPage = memo(function LandingPage({
         <section id="ozellikler" className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-10">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-semibold text-[#155CC0] uppercase tracking-wider">
-              Uygulama Modülleri
+              Özellikler
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F233A]">
-              Tek bir uygulamada eksiksiz kişisel takip araçları
+              Tek bir yerde sade ve düzenli reflü takibi
             </h2>
             <p className="text-sm sm:text-base text-[#455D75] leading-relaxed">
-              Her modülü 14 günlük örnek veriyle hemen inceleyebilir veya kendi hesabını açıp kişisel günlüğüne başlayabilirsin.
+              Tüm ekranları 14 günlük örnek veriyle hemen inceleyebilir veya kendi hesabını açıp kişisel günlüğüne başlayabilirsin.
             </p>
           </div>
 

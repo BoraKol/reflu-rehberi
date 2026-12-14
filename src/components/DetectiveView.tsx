@@ -626,7 +626,7 @@ export const DetectiveView = memo(function DetectiveView({
             Analiz için henüz kişisel kaydınız yok
           </p>
           <p className="text-sm text-[#455D75] leading-relaxed">
-            ReflüRehber tek bir kayıttan sahte korelasyon üretmez. Öğün ve belirti kayıtlarınızı ekledikçe (aynı etken için en az {MIN_SAMPLE_SIZE} kayıt) kişisel örüntüleriniz burada kesin oranlarla hesaplanır.
+            ReflüRehber tek bir kayıttan acele sonuç çıkarmaz. Öğün ve belirti kayıtlarınızı ekledikçe (aynı etken için en az {MIN_SAMPLE_SIZE} kayıt) kişisel örüntüleriniz burada net oranlarla hesaplanır.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-1">
             <button

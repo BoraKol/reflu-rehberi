@@ -427,7 +427,7 @@ export const SleepShieldSection = memo(function SleepShieldSection({
                 <span className="font-semibold text-[#B45309]">Tarayıcı bildirimleri engellendi</span>
                 <span aria-hidden="true" className="mx-1.5 text-[#8BA0B5]">·</span>
                 <span className="text-[#455D75]">
-                  Yatış saati hatırlatıcıları uygulama içi bildirim (toast) olarak gösterilmeye devam eder.
+                  Yatış saati hatırlatıcıları ekran bildirimi olarak gösterilmeye devam eder.
                 </span>
               </p>
             ) : browserNotificationStatus === 'unsupported' ? (

@@ -213,14 +213,14 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
               </div>
 
               <select
-                aria-label="Fizyolojik mekanizmaya göre filtrele"
+                aria-label="Etki türüne göre filtrele"
                 value={mechanismFilter}
                 onChange={(e) =>
                   setMechanismFilter(e.target.value as 'ALL' | MechanismCode)
                 }
                 className="min-h-11 pl-3.5 pr-8 py-2.5 rounded-lg border border-[#C6D9ED] bg-white text-base sm:text-xs font-medium text-[#0F233A] cursor-pointer"
               >
-                <option value="ALL">Tüm Fizyolojik Mekanizmalar</option>
+                <option value="ALL">Tüm Etki Türleri</option>
                 {MECHANISM_CODES.map((code) => (
                   <option key={code} value={code}>
                     {MECHANISM_LABELS[code].label}
@@ -403,7 +403,7 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
 
                   <div className="space-y-3">
                     <h3 className="text-xs font-semibold text-[#155CC0]">
-                      Genel Bilgilendirme (Mekanizma Odaklı · Tıbbi tavsiye değildir)
+                      Neden Önemli? (Genel Beslenme Bilgisi · Tıbbi tavsiye değildir)
                     </h3>
                     <p className="text-sm text-[#0F233A] leading-relaxed">
                       {selectedFood.whyItMatters}

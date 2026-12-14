@@ -326,7 +326,7 @@ export function parseTextOfflineFallback(rawText: string): OfflineParseOutput {
     foods: foundFoods,
     timeHHMM,
     symptoms,
-    notesSummary: 'Çevrimdışı yerel eşleştirme ile ayrıştırıldı',
+    notesSummary: 'Hızlı analizle düzenlendi',
   };
 }
 
@@ -351,7 +351,7 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     id: 'citric-acid',
     label: 'Sitrik Asit / Asitlik Düzenleyici (E330)',
     mechanism: 'ACIDIC_PEPSIN_TRIGGER',
-    reason: 'Yüksek asitlik ekler; özellikle sessiz reflüde (LPR) boğazdaki pepsin enzimini aktive edebilir.',
+    reason: 'Yüksek asit ekler; özellikle sessiz reflüde boğazdaki hassasiyeti ve gıcığı artırabilir.',
     terms: [
       'sitrik asit',
       'citric acid',
@@ -379,14 +379,14 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     id: 'tomato-paste',
     label: 'Domates / Domates Salçası / Püresi',
     mechanism: 'ACIDIC_PEPSIN_TRIGGER',
-    reason: 'Doğal organik asit yoğunluğu yüksek domates bileşeni içerir.',
+    reason: 'Doğal asit oranı yüksek domates bileşeni içerir.',
     terms: ['domates salcasi', 'domates puresi', 'domates tozu', 'domates konsantresi', 'tomato paste', 'tomato puree', 'domates'],
   },
   {
     id: 'caffeine',
     label: 'Kafein / Kahve / Çay Ekstraktı',
     mechanism: 'LES_RELAXANT',
-    reason: 'Kafein alt yemek borusu kapağını (LES) gevşetebilir.',
+    reason: 'Kafein mide kapağını gevşeterek yukarı kaçışı kolaylaştırabilir.',
     terms: [
       'kafein',
       'caffeine',
@@ -405,35 +405,35 @@ const RAW_INGREDIENT_RULES: ReadonlyArray<{
     id: 'cocoa-chocolate',
     label: 'Kakao / Çikolata',
     mechanism: 'LES_RELAXANT',
-    reason: 'Kakao metilksantinleri (teobromin) ve kakao yağı LES kapağını gevşetebilir.',
+    reason: 'Kakao içeriği ve kakao yağı mide kapağını gevşetebilir.',
     terms: ['kakao', 'cocoa', 'cikolata', 'chocolate', 'kakao yagi', 'kakao kitlesi', 'kakao tozu', 'cocoa butter', 'cocoa powder'],
   },
   {
     id: 'mint-menthol',
     label: 'Nane / Mentol',
     mechanism: 'LES_RELAXANT',
-    reason: 'Nane ve mentol alt yemek borusu kapağını doğrudan gevşetebilir.',
+    reason: 'Nane ve mentol mide kapağını gevşeterek reflüyü kolaylaştırabilir.',
     terms: ['nane', 'mentol', 'menthol', 'peppermint', 'spearmint', 'nane aromasi', 'nane yagi'],
   },
   {
     id: 'hot-pepper',
-    label: 'Acı Biber / Pul Biber / Kapsaisin',
+    label: 'Acı Biber / Pul Biber / Karabiber',
     mechanism: 'MUCOSAL_IRRITANT',
-    reason: 'Kapsaisin yemek borusu ve boğaz mukozasını doğrudan uyarabilir.',
+    reason: 'Acı baharatlar yemek borusunu ve boğazı doğrudan tahriş edebilir.',
     terms: ['aci biber', 'pul biber', 'kirmizi biber ekstrakti', 'kapsaisin', 'chili', 'chilli', 'cayenne', 'jalapeno', 'isot', 'aci toz biber', 'karabiber', 'black pepper'],
   },
   {
     id: 'vinegar',
-    label: 'Sirke / Asetik Asit',
+    label: 'Sirke / Nar Ekşisi',
     mechanism: 'ACIDIC_PEPSIN_TRIGGER',
-    reason: 'Yüksek asitli sirke içeriği yemek borusu ve boğaz mukozasını zorlayabilir.',
+    reason: 'Yüksek asitli sirke içeriği yemek borusunu ve boğazı zorlayabilir.',
     terms: ['sirke', 'vinegar', 'asetik asit', 'acetic acid', 'e260', 'nar eksisi'],
   },
   {
     id: 'onion-garlic',
     label: 'Soğan / Sarımsak',
     mechanism: 'MUCOSAL_IRRITANT',
-    reason: 'Aromatik soğan ve sarımsak bileşenleri hassas bireylerde reflüyü tetikleyebilir.',
+    reason: 'Keskin soğan ve sarımsak bileşenleri hassas kişilerde reflüyü tetikleyebilir.',
     terms: ['sogan tozu', 'sarimsak tozu', 'onion powder', 'garlic powder', 'kurutulmus sogan', 'kurutulmus sarimsak', 'sogan ekstrakti', 'sarimsak', 'sogan'],
   },
   {

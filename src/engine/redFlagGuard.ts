@@ -64,7 +64,7 @@ const RED_FLAG_RULES: readonly RedFlagRule[] = [
   },
   {
     id: 'dysphagia',
-    label: 'Yutma güçlüğü veya lokmanın takılması (disfaji)',
+    label: 'Yutma güçlüğü veya lokmanın takılması',
     urgency: 'URGENT_EVALUATION',
     patterns: [
       /\byutma\s+guclug\w*/,
@@ -77,7 +77,7 @@ const RED_FLAG_RULES: readonly RedFlagRule[] = [
   },
   {
     id: 'odynophagia',
-    label: 'Ağrılı yutma (odinofaji)',
+    label: 'Ağrılı yutma',
     urgency: 'URGENT_EVALUATION',
     patterns: [
       /\bagrili\s+yutma\w*/,

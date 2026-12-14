@@ -36,12 +36,12 @@ const MAX_IMAGE_EDGE_PX = 1280;
 
 const FALLBACK_NOTICES = {
   notConfigured:
-    'Yapay zeka ayrıştırıcı şu an bağlı değil; kaydınız çevrimdışı yerel sözlükle ayrıştırıldı. Aşağıdan düzenleyebilirsiniz.',
+    'Notunuz hızlı analizle düzenlendi. Aşağıdaki besin ve belirtileri dilediğiniz gibi düzenleyebilirsiniz.',
   authRequiredForAi:
-    'Önizleme / misafir modunda çevrimdışı yerel ayrıştırıcı kullanıldı. Yapay zeka ve fotoğraf ayrıştırma için doğrulanmış hesabınızla giriş yapabilirsiniz.',
-  unreachable: 'Ayrıştırma servisine ulaşılamadı; çevrimdışı yerel ayrıştırıcı kullanıldı.',
+    'Önizleme modunda notunuz hızlı analizle düzenlendi. Fotoğraf taraması için hesabınızla giriş yapabilirsiniz.',
+  unreachable: 'Notunuz hızlı analizle düzenlendi; aşağıdan kontrol edebilirsiniz.',
   network:
-    'Ağ bağlantısı kurulamadı; metniniz çevrimdışı yerel eşleştirme ile ayrıştırıldı. Aşağıdaki etiketleri kontrol edebilirsiniz.',
+    'Bağlantı zayıf olduğu için metniniz hızlı analizle düzenlendi. Aşağıdaki etiketleri kontrol edebilirsiniz.',
 } as const;
 
 function readAsDataUrl(blob: Blob): Promise<string> {
@@ -224,7 +224,7 @@ export async function parseNaturalLanguageEntry(params: {
         data.code === 'GEMINI_NOT_CONFIGURED'
           ? FALLBACK_NOTICES.notConfigured
           : typeof data.error === 'string'
-            ? `${data.error.slice(0, 200)} Çevrimdışı yerel ayrıştırıcı kullanıldı.`
+            ? `${data.error.slice(0, 200)} Notunuz hızlı analizle düzenlendi.`
             : FALLBACK_NOTICES.unreachable;
       return buildOfflineDraft(trimmedText, notice);
     }
