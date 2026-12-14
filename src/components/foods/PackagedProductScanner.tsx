@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { MECHANISM_LABELS } from '../../data/foodDatabase';
+import { validatePackagedProductQuery } from '../../engine/productQueryGuard';
 import { HIGH_FAT_THRESHOLD_G_PER_100G } from '../../engine/triggerEngine';
 import { escapeRegex } from '../../lib/turkish';
 import { searchPackagedProducts } from '../../services/openFoodFacts';
@@ -18,6 +19,7 @@ import type {
 import { useToast } from '../ToastProvider';
 
 const SAMPLE_QUERIES = [
+  'jelibon',
   'domates çorbası',
   'soğuk çay',
   'bitter çikolata',
@@ -59,7 +61,7 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
   const { notify } = useToast();
   const [offQuery, setOffQuery] = useState('');
   const [offLoading, setOffLoading] = useState(false);
-  const [offError, setOffError] = useState<string | null>(null);
+  const [offNotice, setOffNotice] = useState<string | null>(null);
   const [offResults, setOffResults] = useState<OpenFoodFactsProduct[]>([]);
   const [offSearchedOnce, setOffSearchedOnce] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -72,52 +74,79 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
 
   const handleSearch = useCallback(
     async (queryOverride?: string) => {
-      const q = (queryOverride ?? offQuery).trim();
-      if (!q) return;
+      const raw = queryOverride ?? offQuery;
       if (queryOverride !== undefined) setOffQuery(queryOverride);
+
+      // Client-side guard: warn via toast for numbers, symbols, gibberish, or non-food text without throwing
+      const validation = validatePackagedProductQuery(raw);
+      if (!validation.valid) {
+        setOffNotice(null);
+        notify({
+          title: validation.toastTitle,
+          description: validation.toastDescription,
+          variant: 'warning',
+          durationMs: 5000,
+          tag: 'reflu-product-query-invalid',
+        });
+        return;
+      }
 
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
       setOffLoading(true);
-      setOffError(null);
+      setOffNotice(null);
       setOffSearchedOnce(true);
 
-      const res = await searchPackagedProducts(q, controller.signal);
-      if (controller.signal.aborted) return;
+      try {
+        const res = await searchPackagedProducts(validation.cleaned, controller.signal);
+        if (controller.signal.aborted) return;
 
-      setOffResults(res.products);
-      setOffError(res.error ?? null);
-      setOffLoading(false);
+        setOffResults(res.products);
+        setOffLoading(false);
 
-      if (res.error) {
+        if (res.warningTitle) {
+          setOffNotice(res.serviceUnavailable ? (res.warningDescription ?? null) : null);
+          notify({
+            title: res.warningTitle,
+            description: res.warningDescription,
+            variant: 'warning',
+            durationMs: 5000,
+            tag: 'reflu-product-search-warn',
+          });
+        } else if (res.products.length === 0) {
+          notify({
+            title: 'Eşleşen paketli gıda bulunamadı',
+            description:
+              'Lütfen geçerli bir paketli yiyecek/içecek adı veya 8–14 haneli barkod numarası deneyin.',
+            variant: 'warning',
+          });
+        } else {
+          const flaggedCount = res.products.filter((p) => p.triggers.length > 0).length;
+          notify(
+            flaggedCount > 0
+              ? {
+                  title: `${res.products.length} ürün incelendi`,
+                  description: `${flaggedCount} üründe olası reflü tetikleyicisi işaretlendi.`,
+                  variant: 'warning',
+                }
+              : {
+                  title: `${res.products.length} ürün incelendi`,
+                  description: 'İçindekiler etiketleri listelendi.',
+                  variant: 'success',
+                }
+          );
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+        setOffLoading(false);
         notify({
-          title: 'Ürün kontrolü başarısız',
-          description: res.error,
-          variant: 'error',
+          title: 'Arama tamamlanamadı',
+          description:
+            'Ürün veritabanına şu an ulaşılamadı. Lütfen birkaç saniye sonra tekrar deneyin.',
+          variant: 'warning',
         });
-      } else if (res.products.length === 0) {
-        notify({
-          title: 'Ürün bulunamadı',
-          description: 'Farklı bir ürün adı veya barkod numarası deneyebilirsiniz.',
-          variant: 'info',
-        });
-      } else {
-        const flaggedCount = res.products.filter((p) => p.triggers.length > 0).length;
-        notify(
-          flaggedCount > 0
-            ? {
-                title: `${res.products.length} ürün incelendi`,
-                description: `${flaggedCount} üründe olası reflü tetikleyicisi işaretlendi.`,
-                variant: 'warning',
-              }
-            : {
-                title: `${res.products.length} ürün incelendi`,
-                description: 'İçindekiler etiketleri listelendi.',
-                variant: 'success',
-              }
-        );
       }
     },
     [offQuery, notify]
@@ -192,19 +221,19 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
         </div>
       </section>
 
-      {offError && (
+      {offNotice && (
         <div
-          role="alert"
-          className="flex items-start gap-3 p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-sm text-[#991B1B]"
+          role="status"
+          className="flex items-start gap-3 p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-sm text-[#92400E]"
         >
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-          <p>{offError}</p>
+          <p>{offNotice}</p>
         </div>
       )}
 
-      {!offLoading && offSearchedOnce && !offError && offResults.length === 0 && (
+      {!offLoading && offSearchedOnce && !offNotice && offResults.length === 0 && (
         <div className="bg-white border border-[#DCE7F3] rounded-2xl p-6 sm:p-8 text-center text-sm text-[#455D75]">
-          Bu arama için kayıtlı ürün bulunamadı. Farklı bir ürün adı veya barkod numarası deneyebilirsiniz.
+          Eşleşen paketli gıda bulunamadı. Gerçek bir yiyecek/içecek adı (örn: jelibon, domates çorbası) veya 8–14 haneli barkod numarası deneyebilirsiniz.
         </div>
       )}
 

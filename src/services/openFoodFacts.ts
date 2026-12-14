@@ -1,3 +1,4 @@
+import { validatePackagedProductQuery } from '../engine/productQueryGuard';
 import type { OpenFoodFactsProduct } from '../types/reflux';
 import { scanIngredientsBatchInWorker } from '../workers/analyticsWorkerClient';
 
@@ -18,12 +19,18 @@ interface RawOffProduct {
 export interface SearchProductsResult {
   products: OpenFoodFactsProduct[];
   mode: 'barcode' | 'search';
-  error?: string;
+  /** Gentle warning (invalid input, no match, or temporary upstream delay — never throws). */
+  warningTitle?: string;
+  warningDescription?: string;
+  /** True when the upstream service itself was temporarily unreachable. */
+  serviceUnavailable?: boolean;
 }
 
-const REQUEST_TIMEOUT_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 50;
+const OFF_FIELDS =
+  'code,product_name,product_name_tr,brands,ingredients_text,ingredients_text_tr,image_front_small_url,image_small_url,nutriments';
 
 interface CacheEntry {
   result: SearchProductsResult;
@@ -40,14 +47,13 @@ function readCache(key: string): SearchProductsResult | null {
     searchCache.delete(key);
     return null;
   }
-  // Refresh LRU recency
   searchCache.delete(key);
   searchCache.set(key, entry);
   return entry.result;
 }
 
 function writeCache(key: string, result: SearchProductsResult): void {
-  if (result.error) return;
+  if (result.serviceUnavailable) return;
   if (searchCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = searchCache.keys().next().value;
     if (oldestKey !== undefined) searchCache.delete(oldestKey);
@@ -100,6 +106,7 @@ function extractBaseOffProduct(raw: RawOffProduct) {
     ingredientsText,
     fat100g,
     imageUrl: sanitizeOffImageUrl(raw.image_front_small_url || raw.image_small_url),
+    hasTurkishIngredients: Boolean(raw.ingredients_text_tr && raw.ingredients_text_tr.trim()),
   };
 }
 
@@ -109,14 +116,29 @@ async function mapRawOffProductsOffThread(
 ): Promise<OpenFoodFactsProduct[]> {
   if (rawProducts.length === 0) return [];
   const extracted = rawProducts.map(extractBaseOffProduct);
+
+  // Prioritize products that actually have ingredient labels (and Turkish labels first)
+  extracted.sort((a, b) => {
+    const aScore = (a.ingredientsText ? 2 : 0) + (a.hasTurkishIngredients ? 1 : 0);
+    const bScore = (b.ingredientsText ? 2 : 0) + (b.hasTurkishIngredients ? 1 : 0);
+    return bScore - aScore;
+  });
+
+  const topSlice = extracted.slice(0, 8);
   const scanned = await scanIngredientsBatchInWorker(
-    extracted.map((p) => ({
+    topSlice.map((p) => ({
       ingredientsText: p.ingredientsText,
       fat100g: p.fat100g,
     }))
   );
-  return extracted.map((base, idx) => ({
-    ...base,
+
+  return topSlice.map((base, idx) => ({
+    code: base.code,
+    productName: base.productName,
+    brands: base.brands,
+    ingredientsText: base.ingredientsText,
+    fat100g: base.fat100g,
+    imageUrl: base.imageUrl,
     triggers: scanned[idx]?.triggers ?? [],
     highFatFlag: scanned[idx]?.highFatFlag ?? false,
     ingredientsMissing: !base.ingredientsText,
@@ -124,97 +146,144 @@ async function mapRawOffProductsOffThread(
 }
 
 export function isLikelyBarcode(query: string): boolean {
-  return /^\d{8,14}$/.test(query.trim());
+  return /^\d{8,14}$/.test(query.trim().replace(/[\s-]/g, ''));
+}
+
+async function fetchJsonWithTimeout(
+  url: string,
+  externalSignal?: AbortSignal
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      return { ok: false, status: res.status, data: null };
+    }
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return { ok: Boolean(data), status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  } finally {
+    clearTimeout(timeout);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 export async function searchPackagedProducts(
   query: string,
   externalSignal?: AbortSignal
 ): Promise<SearchProductsResult> {
-  const cleaned = query.trim().slice(0, 120);
-  if (!cleaned) {
-    return { products: [], mode: 'search' };
+  // 1. Validate query first — reject numbers, symbols, gibberish, and non-food words gracefully
+  const validation = validatePackagedProductQuery(query);
+  if (!validation.valid) {
+    return {
+      products: [],
+      mode: 'search',
+      warningTitle: validation.toastTitle,
+      warningDescription: validation.toastDescription,
+    };
   }
 
-  const barcodeMode = isLikelyBarcode(cleaned);
-  const mode: 'barcode' | 'search' = barcodeMode ? 'barcode' : 'search';
+  const { cleaned, mode } = validation;
   const cacheKey = `${mode}:${cleaned.toLowerCase()}`;
-
   const cached = readCache(cacheKey);
   if (cached) return cached;
 
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, REQUEST_TIMEOUT_MS);
-
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
-
-  try {
-    if (barcodeMode) {
-      const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleaned)}.json`;
-      const res = await fetch(url, { signal: controller.signal });
-      if (!res.ok) {
-        return {
-          products: [],
-          mode,
-          error: 'Open Food Facts servisine şu an ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.',
-        };
-      }
-      const data = await res.json();
-      if (data.status !== 1 || !data.product) {
-        return {
-          products: [],
-          mode,
-          error: `"${cleaned}" barkoduyla eşleşen resmi bir ürün kaydı bulunamadı.`,
-        };
-      }
-      const products = await mapRawOffProductsOffThread([{ ...data.product, code: cleaned }]);
-      const result: SearchProductsResult = {
-        products,
-        mode,
-      };
-      writeCache(cacheKey, result);
-      return result;
-    }
-
-    const url = `https://tr.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
+  if (mode === 'barcode') {
+    const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
       cleaned
-    )}&search_simple=1&action=process&json=1&page_size=8`;
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) {
-      return {
-        products: [],
-        mode,
-        error: 'Open Food Facts arama servisine şu an ulaşılamıyor. Lütfen tekrar deneyin.',
-      };
-    }
-    const data = await res.json();
-    const rawProducts: RawOffProduct[] = Array.isArray(data.products) ? data.products : [];
-    const validProducts = rawProducts.filter((p) => Boolean(p.product_name_tr || p.product_name));
-    const mapped = await mapRawOffProductsOffThread(validProducts);
+    )}.json?fields=${OFF_FIELDS}`;
+    const res = await fetchJsonWithTimeout(url, externalSignal);
 
-    const result: SearchProductsResult = { products: mapped, mode };
-    writeCache(cacheKey, result);
-    return result;
-  } catch (err) {
     if (externalSignal?.aborted) {
       return { products: [], mode };
     }
-    const isAbort = err instanceof Error && err.name === 'AbortError';
+
+    // Open Food Facts returns HTTP 404 when a barcode simply doesn't exist in the database
+    if (res.status === 404 || (res.ok && (res.data?.status !== 1 || !res.data?.product))) {
+      return {
+        products: [],
+        mode,
+        warningTitle: 'Barkod eşleşmedi',
+        warningDescription: `"${cleaned}" barkoduyla kayıtlı bir paketli gıda bulunamadı. Barkodu kontrol edebilir veya ürün adını yazabilirsiniz.`,
+      };
+    }
+
+    if (!res.ok || !res.data) {
+      return {
+        products: [],
+        mode,
+        serviceUnavailable: true,
+        warningTitle: 'Ürün veritabanı geçici olarak yoğun',
+        warningDescription:
+          'Open Food Facts şu an geçici olarak yanıt vermedi. Birkaç saniye sonra tekrar deneyebilirsiniz.',
+      };
+    }
+
+    const products = await mapRawOffProductsOffThread([
+      { ...(res.data.product as RawOffProduct), code: cleaned },
+    ]);
+    const result: SearchProductsResult = { products, mode };
+    writeCache(cacheKey, result);
+    return result;
+  }
+
+  // Text search: use world.openfoodfacts.org with minimal `fields` (high uptime, small payload)
+  // and automatically fail over to tr.openfoodfacts.org if world returns transient 5xx/timeout.
+  const encoded = encodeURIComponent(cleaned);
+  const endpoints = [
+    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
+    `https://tr.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
+  ];
+
+  let payload: Record<string, unknown> | null = null;
+  for (let i = 0; i < endpoints.length; i++) {
+    if (externalSignal?.aborted) return { products: [], mode };
+    const res = await fetchJsonWithTimeout(endpoints[i], externalSignal);
+    if (res.ok && res.data) {
+      payload = res.data;
+      break;
+    }
+  }
+
+  if (externalSignal?.aborted) {
+    return { products: [], mode };
+  }
+
+  if (!payload) {
     return {
       products: [],
       mode,
-      error:
-        isAbort && timedOut
-          ? 'Open Food Facts yanıt süresi aşıldı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
-          : 'Open Food Facts veritabanına bağlanırken ağ hatası oluştu. Ürün içeriği tahmin edilmedi.',
+      serviceUnavailable: true,
+      warningTitle: 'Ürün veritabanı geçici olarak yoğun',
+      warningDescription:
+        'Open Food Facts arama servisi şu an geçici olarak yanıt vermedi. Birkaç saniye sonra tekrar deneyebilirsiniz.',
     };
-  } finally {
-    clearTimeout(timeout);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
+
+  const rawProducts: RawOffProduct[] = Array.isArray(payload.products)
+    ? (payload.products as RawOffProduct[])
+    : [];
+  const validProducts = rawProducts.filter((p) =>
+    Boolean((p.product_name_tr && p.product_name_tr.trim()) || (p.product_name && p.product_name.trim()))
+  );
+
+  if (validProducts.length === 0) {
+    return {
+      products: [],
+      mode,
+      warningTitle: 'Eşleşen paketli gıda bulunamadı',
+      warningDescription:
+        'Girdiğiniz ifade bir yiyecek/içecek adıyla eşleşmedi. Lütfen geçerli bir paketli ürün adı (örn: jelibon, domates çorbası, soğuk çay) veya barkod yazın.',
+    };
+  }
+
+  const mapped = await mapRawOffProductsOffThread(validProducts);
+  const result: SearchProductsResult = { products: mapped, mode };
+  writeCache(cacheKey, result);
+  return result;
 }

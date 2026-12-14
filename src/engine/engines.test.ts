@@ -23,6 +23,7 @@ import {
   type NotificationConstructorLike,
   type SleepReminderMilestone,
 } from '../utils/browserNotifications';
+import { validatePackagedProductQuery } from './productQueryGuard';
 import { detectRedFlags } from './redFlagGuard';
 import {
   matchFoodItem,
@@ -679,4 +680,54 @@ test('theme helper toggles data-theme attribute cleanly without browser storage'
   applyThemeMode(mockRoot, 'light');
   assert.equal(attrs.has(THEME_ATTR), false);
   assert.match(getThemeAnnouncement('light').title, /Aydınlık/);
+});
+
+test('validatePackagedProductQuery accepts real foods/barcodes and rejects numbers, symbols, gibberish, and non-food words gracefully', () => {
+  for (const validFood of [
+    'jelibon',
+    'domates çorbası',
+    'soğuk çay',
+    'bitter çikolata',
+    'kraker',
+    'coca cola 330ml',
+    'nescafe 3u1',
+    'schweppes',
+    'knorr',
+    'cips',
+  ]) {
+    const res = validatePackagedProductQuery(validFood);
+    assert.equal(res.valid, true, `Expected valid food: ${validFood}`);
+    if (res.valid) assert.equal(res.mode, 'search');
+  }
+
+  const barcodeRes = validatePackagedProductQuery('8690504015505');
+  assert.equal(barcodeRes.valid, true);
+  if (barcodeRes.valid) {
+    assert.equal(barcodeRes.mode, 'barcode');
+    assert.equal(barcodeRes.cleaned, '8690504015505');
+  }
+
+  for (const num of ['123', '42', '9999999', '1234567890123456']) {
+    const res = validatePackagedProductQuery(num);
+    assert.equal(res.valid, false, `Expected invalid number: ${num}`);
+    if (!res.valid) assert.equal(res.reason, 'invalid_number');
+  }
+
+  for (const sym of ['!!!', '---', 'a', '???']) {
+    const res = validatePackagedProductQuery(sym);
+    assert.equal(res.valid, false, `Expected invalid symbols: ${sym}`);
+    if (!res.valid) assert.equal(res.reason, 'invalid_symbols');
+  }
+
+  for (const gib of ['asdfghjkl', 'qwertyuiop', 'aaaaaa', 'bcdfghj', 'abc12345xyz']) {
+    const res = validatePackagedProductQuery(gib);
+    assert.equal(res.valid, false, `Expected gibberish: ${gib}`);
+    if (!res.valid) assert.equal(res.reason, 'gibberish');
+  }
+
+  for (const nonFood of ['araba', 'telefon', 'bilgisayar', 'merhaba', 'test']) {
+    const res = validatePackagedProductQuery(nonFood);
+    assert.equal(res.valid, false, `Expected non-food: ${nonFood}`);
+    if (!res.valid) assert.equal(res.reason, 'non_food');
+  }
 });
