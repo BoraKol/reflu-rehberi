@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, type ActionCodeSettings } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 interface FirebaseClientConfig {
@@ -73,8 +73,22 @@ export const db = firebaseConfig.firestoreDatabaseId
   ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
   : getFirestore(app);
 export const auth = getAuth(app);
+// Send Firebase Auth emails (password reset, email verification) and hosted action pages in Turkish
+auth.languageCode = 'tr';
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+/**
+ * Returns a safe continue URL for Firebase Auth emails so users land back on
+ * ReflüRehber after resetting their password or verifying their email.
+ */
+export function getAuthActionCodeSettings(): ActionCodeSettings | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const origin = window.location.origin;
+  if (!/^https?:\/\//.test(origin)) return undefined;
+  return { url: `${origin}/` };
+}
 
 export enum OperationType {
   CREATE = 'create',

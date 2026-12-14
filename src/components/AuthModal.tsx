@@ -8,7 +8,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { auth, getAuthActionCodeSettings, googleProvider } from '../firebase';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useToast } from './ToastProvider';
 
@@ -107,7 +107,24 @@ export const AuthModal = memo(function AuthModal({
     if (mode === 'reset') {
       setSubmitting(true);
       try {
-        await sendPasswordResetEmail(auth, trimmedEmail);
+        const actionSettings = getAuthActionCodeSettings();
+        try {
+          await sendPasswordResetEmail(auth, trimmedEmail, actionSettings);
+        } catch (innerErr) {
+          const code =
+            typeof innerErr === 'object' && innerErr !== null && 'code' in innerErr
+              ? String((innerErr as { code?: unknown }).code)
+              : '';
+          if (
+            actionSettings &&
+            (code === 'auth/unauthorized-continue-uri' ||
+              code === 'auth/invalid-continue-uri')
+          ) {
+            await sendPasswordResetEmail(auth, trimmedEmail);
+          } else {
+            throw innerErr;
+          }
+        }
         notify({
           title: 'Şifre sıfırlama e-postası gönderildi',
           description:
@@ -153,7 +170,10 @@ export const AuthModal = memo(function AuthModal({
             () => {}
           );
         }
-        await sendEmailVerification(cred.user).catch(() => {});
+        const actionSettings = getAuthActionCodeSettings();
+        await sendEmailVerification(cred.user, actionSettings).catch(() =>
+          sendEmailVerification(cred.user).catch(() => {})
+        );
         notify({
           title: 'Hesabınız oluşturuldu',
           description:

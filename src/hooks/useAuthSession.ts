@@ -5,7 +5,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth, getAuthActionCodeSettings } from '../firebase';
 import { resetFirestoreSessionCache } from '../services/firestoreService';
 import { clearOpenFoodFactsCache } from '../services/openFoodFacts';
 import { purgeLegacyBrowserStorage } from '../utils/storage';
@@ -89,7 +89,24 @@ export function useAuthSession({
     if (!auth.currentUser) return;
     setResendingVerification(true);
     try {
-      await sendEmailVerification(auth.currentUser);
+      const actionSettings = getAuthActionCodeSettings();
+      try {
+        await sendEmailVerification(auth.currentUser, actionSettings);
+      } catch (innerErr) {
+        const code =
+          typeof innerErr === 'object' && innerErr !== null && 'code' in innerErr
+            ? String((innerErr as { code?: unknown }).code)
+            : '';
+        if (
+          actionSettings &&
+          (code === 'auth/unauthorized-continue-uri' ||
+            code === 'auth/invalid-continue-uri')
+        ) {
+          await sendEmailVerification(auth.currentUser);
+        } else {
+          throw innerErr;
+        }
+      }
       notify({
         title: 'Doğrulama e-postası tekrar gönderildi',
         description: 'Gelen kutunuzu kontrol edin.',
