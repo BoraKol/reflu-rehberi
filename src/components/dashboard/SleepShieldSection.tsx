@@ -367,6 +367,12 @@ export const SleepShieldSection = memo(function SleepShieldSection({
                 type="time"
                 value={customTimeInput}
                 onChange={(e) => setCustomTimeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && customTimeInput) {
+                    e.preventDefault();
+                    handleCustomTimeApply();
+                  }
+                }}
                 className="min-h-10 px-3 py-1.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm font-mono tabular-nums text-[#0F233A] bg-white focus:outline-none focus:border-[#1D6FD6]"
               />
               <button

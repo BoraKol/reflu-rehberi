@@ -509,7 +509,7 @@ export const QuickLoggerView = memo(function QuickLoggerView({
               Ne yedin veya bugün nasıl hissettin?
             </label>
             <div className="flex items-center gap-2 text-[11px] text-[#688099]">
-              <span className="hidden sm:inline">Ctrl + Enter ile önizle</span>
+              <span className="hidden sm:inline">Enter ile önizle · Shift+Enter yeni satır</span>
               {rawText.length > 0 && (
                 <>
                   <span className="font-mono tabular-nums">
@@ -535,7 +535,7 @@ export const QuickLoggerView = memo(function QuickLoggerView({
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isParsing) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !isParsing) {
                 e.preventDefault();
                 void handleParse(false);
               }

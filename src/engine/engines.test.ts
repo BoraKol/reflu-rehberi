@@ -24,6 +24,10 @@ import {
   type SleepReminderMilestone,
 } from '../utils/browserNotifications';
 import { validatePackagedProductQuery } from './productQueryGuard';
+import {
+  splitIngredientsToBullets,
+  synthesizeGeneralProductProfile,
+} from './productSummary';
 import { detectRedFlags } from './redFlagGuard';
 import {
   matchFoodItem,
@@ -730,4 +734,59 @@ test('validatePackagedProductQuery accepts real foods/barcodes and rejects numbe
     assert.equal(res.valid, false, `Expected non-food: ${nonFood}`);
     if (!res.valid) assert.equal(res.reason, 'non_food');
   }
+});
+
+test('productSummary splits ingredients preserving parentheses and highlights risk items in unified profile', () => {
+  const bullets = splitIngredientsToBullets(
+    'JELLY PARTY TR içindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit, Malik Asit), Sığır Jelatini.'
+  );
+  assert.deepEqual(bullets, [
+    'Şeker',
+    'Glukoz Şurubu',
+    'Asitlik Düzenleyici (Sitrik Asit, Malik Asit)',
+    'Sığır Jelatini',
+  ]);
+
+  const profile = synthesizeGeneralProductProfile('jelibon', 'search', [
+    {
+      code: '111',
+      productName: 'Berries Yumuşak Şeker',
+      brands: 'Jelly Party',
+      ingredientsText:
+        'İçindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit), Sığır Jelatini',
+      fat100g: 0,
+      imageUrl: null,
+      triggers: [
+        {
+          triggerId: 'citric-acid',
+          label: 'Sitrik Asit / Asitlik Düzenleyici (E330)',
+          mechanism: 'ACIDIC_PEPSIN_TRIGGER',
+          matchedTerm: 'Sitrik Asit',
+          snippet: 'Asitlik Düzenleyici (Sitrik Asit)',
+          reason: 'Yüksek asitlik ekler.',
+        },
+      ],
+      highFatFlag: false,
+      ingredientsMissing: false,
+    },
+    {
+      code: '222',
+      productName: 'Empty Jelibon Stub',
+      brands: 'Marka yok',
+      ingredientsText: null,
+      fat100g: null,
+      imageUrl: null,
+      triggers: [],
+      highFatFlag: false,
+      ingredientsMissing: true,
+    },
+  ]);
+
+  assert.equal(profile.displayTitle, 'Jelibon');
+  assert.equal(profile.analyzedCount, 1);
+  assert.equal(profile.hasIngredients, true);
+  assert.equal(profile.riskBullets.length, 1);
+  assert.match(profile.riskBullets[0].label, /Sitrik Asit/);
+  assert.equal(profile.standardBullets.length, 3);
+  assert.equal(profile.aggregatedTriggers.length, 1);
 });

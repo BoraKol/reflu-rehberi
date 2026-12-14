@@ -175,11 +175,28 @@ export const FoodAndScannerView = memo(function FoodAndScannerView({
                   aria-hidden="true"
                 />
                 <input
-                  type="text"
+                  type="search"
+                  enterKeyHint="search"
                   maxLength={120}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Türkçe besin ara (örn: domates salçası, çiğ köfte, nane, yulaf)..."
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (filteredFoods.length > 0) {
+                        handleSelectFood(filteredFoods[0].id);
+                        if (typeof window !== 'undefined') {
+                          window.requestAnimationFrame(() => {
+                            detailPanelRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'nearest',
+                            });
+                          });
+                        }
+                      }
+                    }
+                  }}
+                  placeholder="Türkçe besin ara (örn: domates salçası, çiğ köfte, nane, yulaf) ve Enter'a basın..."
                   aria-label="Doğrulanmış besin rehberinde ara"
                   className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
                 />

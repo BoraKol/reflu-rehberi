@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -77,6 +77,7 @@ export const KnowledgeView = memo(function KnowledgeView() {
     useState<KnowledgeCategoryFilter>('Tümü');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredQuery = useDeferredValue(searchQuery);
+  const firstCardRef = useRef<HTMLDivElement | null>(null);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<KnowledgeCategoryFilter, number> = {
@@ -121,11 +122,23 @@ export const KnowledgeView = memo(function KnowledgeView() {
             aria-hidden="true"
           />
           <input
-            type="text"
+            type="search"
+            enterKeyHint="search"
             maxLength={100}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Konu veya kavram ara (örn: pepsin, yastık, kahve, yutma güçlüğü)..."
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (visibleCards.length > 0) {
+                  firstCardRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                }
+              }
+            }}
+            placeholder="Konu veya kavram ara (örn: pepsin, yastık, kahve, yutma güçlüğü) ve Enter'a basın..."
             aria-label="Bilgi kartlarında ara"
             className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-xl border border-[#C6D9ED] bg-white text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
           />
@@ -197,7 +210,7 @@ export const KnowledgeView = memo(function KnowledgeView() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:gap-5">
+        <div ref={firstCardRef} className="grid grid-cols-1 gap-4 sm:gap-5 scroll-mt-20">
           {visibleCards.map((card, index) => {
             const meta = CATEGORY_META[card.category];
             const CatIcon = meta.icon;

@@ -1,21 +1,22 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   Barcode,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ListChecks,
   Loader2,
-  PackageSearch,
+  ShieldAlert,
   X,
 } from 'lucide-react';
 import { MECHANISM_LABELS } from '../../data/foodDatabase';
 import { validatePackagedProductQuery } from '../../engine/productQueryGuard';
+import { synthesizeGeneralProductProfile } from '../../engine/productSummary';
 import { HIGH_FAT_THRESHOLD_G_PER_100G } from '../../engine/triggerEngine';
-import { escapeRegex } from '../../lib/turkish';
 import { searchPackagedProducts } from '../../services/openFoodFacts';
-import type {
-  IngredientTriggerMatch,
-  OpenFoodFactsProduct,
-} from '../../types/reflux';
+import type { OpenFoodFactsProduct } from '../../types/reflux';
 import { useToast } from '../ToastProvider';
 
 const SAMPLE_QUERIES = [
@@ -26,44 +27,16 @@ const SAMPLE_QUERIES = [
   'kraker',
 ] as const;
 
-function renderHighlightedIngredients(
-  rawText: string,
-  triggers: IngredientTriggerMatch[]
-): ReactNode {
-  const terms = triggers
-    .filter((t) => t.triggerId !== 'high-fat-100g' && t.matchedTerm.trim().length > 0)
-    .map((t) => t.matchedTerm.trim());
-
-  if (terms.length === 0) return rawText;
-
-  const escaped = [...terms]
-    .sort((a, b) => b.length - a.length)
-    .map(escapeRegex);
-  const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
-  const parts = rawText.split(regex);
-  const lowerTermSet = new Set(terms.map((t) => t.toLocaleLowerCase('tr-TR')));
-
-  return parts.map((part, idx) =>
-    lowerTermSet.has(part.toLocaleLowerCase('tr-TR')) ? (
-      <mark
-        key={idx}
-        className="bg-[#FEF2F2] text-[#B91C1C] font-semibold px-1 py-0.5 rounded"
-      >
-        {part}
-      </mark>
-    ) : (
-      <span key={idx}>{part}</span>
-    )
-  );
-}
-
 export const PackagedProductScanner = memo(function PackagedProductScanner() {
   const { notify } = useToast();
   const [offQuery, setOffQuery] = useState('');
+  const [searchedQuery, setSearchedQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'barcode' | 'search'>('search');
   const [offLoading, setOffLoading] = useState(false);
   const [offNotice, setOffNotice] = useState<string | null>(null);
   const [offResults, setOffResults] = useState<OpenFoodFactsProduct[]>([]);
   const [offSearchedOnce, setOffSearchedOnce] = useState(false);
+  const [showSources, setShowSources] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -98,11 +71,14 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
       setOffLoading(true);
       setOffNotice(null);
       setOffSearchedOnce(true);
+      setShowSources(false);
 
       try {
         const res = await searchPackagedProducts(validation.cleaned, controller.signal);
         if (controller.signal.aborted) return;
 
+        setSearchedQuery(validation.cleaned);
+        setSearchMode(res.mode);
         setOffResults(res.products);
         setOffLoading(false);
 
@@ -123,20 +99,31 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
             variant: 'warning',
           });
         } else {
-          const flaggedCount = res.products.filter((p) => p.triggers.length > 0).length;
-          notify(
-            flaggedCount > 0
-              ? {
-                  title: `${res.products.length} ürün incelendi`,
-                  description: `${flaggedCount} üründe olası reflü tetikleyicisi işaretlendi.`,
-                  variant: 'warning',
-                }
-              : {
-                  title: `${res.products.length} ürün incelendi`,
-                  description: 'İçindekiler etiketleri listelendi.',
-                  variant: 'success',
-                }
+          const profile = synthesizeGeneralProductProfile(
+            validation.cleaned,
+            res.mode,
+            res.products
           );
+          if (!profile.hasIngredients) {
+            notify({
+              title: 'Etiket detayı eksik',
+              description:
+                'Bu ürün için kayıtlı açık içindekiler listesi bulunamadı; tahmini risk skoru üretilmedi.',
+              variant: 'info',
+            });
+          } else if (profile.aggregatedTriggers.length > 0) {
+            notify({
+              title: `${profile.displayTitle} incelendi`,
+              description: `${profile.aggregatedTriggers.length} olası reflü tetikleyicisi koyu renkle öne çıkarıldı.`,
+              variant: 'warning',
+            });
+          } else {
+            notify({
+              title: `${profile.displayTitle} incelendi`,
+              description: 'Genel içindekiler listesi maddeler halinde sıralandı.',
+              variant: 'success',
+            });
+          }
         }
       } catch {
         if (controller.signal.aborted) return;
@@ -152,15 +139,24 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
     [offQuery, notify]
   );
 
+  const generalProfile = useMemo(() => {
+    if (offResults.length === 0 || !searchedQuery) return null;
+    return synthesizeGeneralProductProfile(searchedQuery, searchMode, offResults);
+  }, [offResults, searchedQuery, searchMode]);
+
   return (
     <div className="space-y-5">
-      <section className="bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6 space-y-4">
+      <section className="bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-6 space-y-4 shadow-[0_8px_24px_-18px_rgba(15,35,58,0.14)]">
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-[#0F233A]">
             Paketli Ürün İçindekiler Kontrolü
           </h2>
           <p className="text-sm text-[#455D75] leading-relaxed">
-            Ürün adını veya barkod numarasını yazın. Ürünün içindekiler listesi ve yağ oranı kontrol edilerek sitrik asit (E330), domates salçası, kafein, kakao, nane, acı biber, sirke, soğan/sarımsak tozu, karbondioksit ve yüksek yağ (&gt;{HIGH_FAT_THRESHOLD_G_PER_100G} g/100 g) gibi yaygın tetikleyiciler doğrudan etiket metninde işaretlenir.
+            Merak ettiğiniz paketli yiyecek/içecek adını veya barkodunu yazıp{' '}
+            <kbd className="px-1.5 py-0.5 rounded border border-[#C6D9ED] bg-[#F7FBFF] font-mono text-[11px] text-[#0F233A]">
+              Enter
+            </kbd>{' '}
+            tuşuna basın. Ürünün genel içindekiler maddeleri derlenir ve sitrik asit (E330), domates salçası, kafein, kakao, nane, acı biber, sirke, karbondioksit veya yüksek yağ (&gt;{HIGH_FAT_THRESHOLD_G_PER_100G} g/100 g) gibi olası reflü riskleri koyu vurguyla öne çıkarılır.
           </p>
         </div>
 
@@ -177,13 +173,20 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
               aria-hidden="true"
             />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               maxLength={120}
               value={offQuery}
               onChange={(e) => setOffQuery(e.target.value)}
-              placeholder="Ürün adı (örn: domates çorbası, soğuk çay) veya barkod (örn: 8690504015505)..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !offLoading) {
+                  e.preventDefault();
+                  void handleSearch();
+                }
+              }}
+              placeholder="Ürün adı (örn: jelibon, domates çorbası, soğuk çay) veya barkod yazıp Enter'a basın..."
               aria-label="Paketli ürün adı veya barkod numarası"
-              className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-lg border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
+              className="w-full min-h-11 pl-10 pr-10 py-2.5 rounded-xl border border-[#C6D9ED] text-base sm:text-sm text-[#0F233A] placeholder:text-[#8BA0B5] focus:outline-none focus:border-[#1D6FD6]"
             />
             {offQuery && (
               <button
@@ -198,8 +201,8 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
           </div>
           <button
             type="submit"
-            disabled={offLoading || !offQuery.trim()}
-            className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-lg bg-[#1D6FD6] text-white text-sm font-medium hover:bg-[#1659B3] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            disabled={offLoading}
+            className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-[#1D6FD6] text-white text-sm font-medium hover:bg-[#1659B3] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
             {offLoading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             İçindekileri Tara
@@ -213,7 +216,7 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
               key={sample}
               type="button"
               onClick={() => void handleSearch(sample)}
-              className="min-h-8 px-2.5 py-1 rounded-md bg-[#F0F6FC] text-[#155CC0] hover:bg-[#DCEBFE] cursor-pointer"
+              className="min-h-8 px-2.5 py-1 rounded-lg bg-[#F0F6FC] text-[#155CC0] hover:bg-[#DCEBFE] transition-colors cursor-pointer"
             >
               {sample}
             </button>
@@ -231,118 +234,232 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
         </div>
       )}
 
-      {!offLoading && offSearchedOnce && !offNotice && offResults.length === 0 && (
+      {!offLoading && offSearchedOnce && !offNotice && !generalProfile && (
         <div className="bg-white border border-[#DCE7F3] rounded-2xl p-6 sm:p-8 text-center text-sm text-[#455D75]">
           Eşleşen paketli gıda bulunamadı. Gerçek bir yiyecek/içecek adı (örn: jelibon, domates çorbası) veya 8–14 haneli barkod numarası deneyebilirsiniz.
         </div>
       )}
 
-      {offResults.length > 0 && (
-        <div className="space-y-4">
-          {offResults.map((product) => (
-            <article
-              key={`${product.code}-${product.productName}`}
-              className="bg-white border border-[#DCE7F3] rounded-2xl p-4 sm:p-5 space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-[#E6EFF8]">
-                <div className="flex items-start gap-3.5 min-w-0">
-                  {product.imageUrl ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.productName}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-12 h-12 rounded-lg object-contain bg-[#F7FBFF] border border-[#DCE7F3] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-[#F0F6FC] flex items-center justify-center shrink-0 text-[#688099]">
-                      <PackageSearch className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="text-base font-semibold text-[#0F233A] break-words">
-                      {product.productName}
-                    </h3>
-                    <p className="text-xs text-[#688099] break-words">
-                      {product.brands}
-                      {product.code ? ` · Barkod: ${product.code}` : ''}
-                    </p>
-                  </div>
-                </div>
+      {/* UNIFIED GENERAL PRODUCT INGREDIENT & RISK SUMMARY CARD */}
+      {generalProfile && (
+        <article
+          data-testid="general-product-summary"
+          className="bg-white border border-[#DCE7F3] rounded-2xl overflow-hidden shadow-[0_14px_34px_-22px_rgba(15,35,58,0.18)]"
+        >
+          {/* Top Status Accent Strip */}
+          <div
+            className={`h-1.5 w-full ${
+              generalProfile.aggregatedTriggers.length > 0
+                ? 'bg-gradient-to-r from-[#7F1D1D] via-[#B91C1C] to-[#D97706]'
+                : generalProfile.hasIngredients
+                  ? 'bg-gradient-to-r from-[#047857] via-[#10B981] to-[#0EA5E9]'
+                  : 'bg-[#CBD5E1]'
+            }`}
+            aria-hidden="true"
+          />
 
-                <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                  {product.fat100g !== null && (
-                    <span
-                      className={`px-2.5 py-1 rounded-md font-mono font-medium ${
-                        product.highFatFlag
-                          ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                          : 'bg-[#F0F6FC] text-[#455D75]'
-                      }`}
-                    >
-                      Yağ: {product.fat100g.toFixed(1)} g / 100 g
-                    </span>
-                  )}
-                  {product.ingredientsMissing ? (
-                    <span className="px-2.5 py-1 rounded-md bg-[#F0F6FC] text-[#455D75] font-medium">
-                      İçindekiler eksik
-                    </span>
-                  ) : product.triggers.length === 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#047857] font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      Etikette yaygın tetikleyici eşleşmedi
-                    </span>
-                  ) : (
-                    <span className="px-2.5 py-1 rounded-md bg-[#FEF2F2] text-[#B91C1C] font-medium">
-                      {product.triggers.length} olası tetikleyici tespit edildi
-                    </span>
-                  )}
-                </div>
+          <div className="p-5 sm:p-6 space-y-6">
+            {/* Header */}
+            <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[#E6EFF8]">
+              <div className="space-y-1 min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#155CC0]">
+                  {generalProfile.mode === 'barcode'
+                    ? 'Barkod Etiket Analizi'
+                    : 'Genel Ürün İçerik Profili'}
+                </p>
+                <h3 className="text-xl font-bold tracking-tight text-[#0F233A] break-words">
+                  {generalProfile.displayTitle}
+                </h3>
+                <p className="text-xs text-[#688099]">
+                  {generalProfile.analyzedCount > 0
+                    ? `${generalProfile.analyzedCount} doğrulanmış ürün etiketinden genel içindekiler derlendi`
+                    : 'Bu ürün için açık içindekiler etiketi bulunamadı'}
+                </p>
               </div>
 
-              {product.ingredientsMissing ? (
-                <p className="text-sm text-[#455D75] bg-[#F7FBFF] p-3.5 rounded-xl">
-                  Bu ürünün resmi içindekiler bilgisi bulunamadı. Eksik etiket verisi için tahmini risk skoru üretilmez.
-                </p>
-              ) : (
-                <>
-                  {product.triggers.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#0F233A]">
-                        Etikette Birebir Tespit Edilen Bileşenler:
-                      </p>
-                      <ul className="space-y-2">
-                        {product.triggers.map((tr) => (
+              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums shrink-0">
+                {generalProfile.avgFat100g !== null && (
+                  <span
+                    className={`px-2.5 py-1 rounded-lg font-mono font-semibold border ${
+                      generalProfile.highFatFlag
+                        ? 'bg-[#7F1D1D] text-white border-[#7F1D1D]'
+                        : 'bg-[#F0F6FC] text-[#455D75] border-[#DCE7F3]'
+                    }`}
+                  >
+                    Ort. Yağ: {generalProfile.avgFat100g.toFixed(1)} g / 100 g
+                  </span>
+                )}
+                {!generalProfile.hasIngredients ? (
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] border border-[#DCE7F3] text-[#455D75] font-medium">
+                    İçindekiler eksik
+                  </span>
+                ) : generalProfile.aggregatedTriggers.length === 0 ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Yaygın reflü tetikleyicisi eşleşmedi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#7F1D1D] text-white font-semibold shadow-2xs">
+                    <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                    {generalProfile.aggregatedTriggers.length} olası reflü riski
+                  </span>
+                )}
+              </div>
+            </header>
+
+            {!generalProfile.hasIngredients ? (
+              <div className="p-4 rounded-xl bg-[#F7FBFF] border border-[#DCE7F3] text-sm text-[#455D75]">
+                Bu ürün için açık içindekiler etiketi verisi bulunamadı. Eksik etiket verisi için tahmini risk skoru üretilmez; daha spesifik bir ürün adı veya barkod numarası deneyebilirsiniz.
+              </div>
+            ) : (
+              <>
+                {/* DARKER HIGH-CONTRAST POSSIBLE RISK SECTION */}
+                {generalProfile.aggregatedTriggers.length > 0 && (
+                  <section
+                    aria-label="Olası reflü tetikleyici riskleri"
+                    className="rounded-2xl bg-[#450A0A] text-[#FEF2F2] border border-[#7F1D1D] p-4 sm:p-5 space-y-3.5 shadow-[0_10px_28px_-14px_rgba(127,29,29,0.55)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#991B1B]/60">
+                      <h4 className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-white tracking-tight">
+                        <AlertTriangle className="w-4 h-4 text-[#FCA5A5] shrink-0" aria-hidden="true" />
+                        Olası Reflü Riskleri (Dikkat Edilmesi Gereken Bileşenler)
+                      </h4>
+                      <span className="text-[11px] font-medium text-[#FECACA]">
+                        Genel fizyolojik mekanizma · Tıbbi tavsiye değildir
+                      </span>
+                    </div>
+
+                    <ul className="space-y-2.5">
+                      {generalProfile.aggregatedTriggers.map((tr) => (
+                        <li
+                          key={tr.triggerId}
+                          className="p-3.5 rounded-xl bg-[#7F1D1D]/70 border border-[#B91C1C]/70 space-y-1"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs sm:text-sm font-bold text-white">
+                              • {tr.label}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-[#450A0A] border border-[#B91C1C] text-[11px] font-semibold text-[#FECACA]">
+                              {MECHANISM_LABELS[tr.mechanism].label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#FEE2E2] leading-relaxed">
+                            {tr.reason}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {/* BULLETED GENERAL INGREDIENTS LIST (RISKY ITEMS IN DARKER BOLD TONE) */}
+                <section aria-label="Genel içindekiler listesi" className="space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F233A]">
+                      <ListChecks className="w-4 h-4 text-[#1D6FD6]" aria-hidden="true" />
+                      Genel İçindekiler Maddeleri
+                    </h4>
+                    <span className="text-xs text-[#688099] font-mono tabular-nums">
+                      {generalProfile.riskBullets.length + generalProfile.standardBullets.length} madde
+                    </span>
+                  </div>
+
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {/* Risky ingredient bullets pinned first in darker, high-emphasis tone */}
+                    {generalProfile.riskBullets.map((item) => (
+                      <li
+                        key={`risk-${item.id}`}
+                        className="flex items-start justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#7F1D1D] text-white border border-[#991B1B] shadow-2xs"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <AlertTriangle
+                            className="w-3.5 h-3.5 text-[#FCA5A5] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-white leading-snug break-words">
+                              {item.label}
+                            </p>
+                            <p className="text-[11px] text-[#FECACA] mt-0.5">
+                              {item.triggers
+                                .map((t) => MECHANISM_LABELS[t.mechanism].label)
+                                .join(' · ')}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded bg-[#450A0A] text-[10px] font-bold text-[#FECACA] uppercase tracking-wide shrink-0">
+                          Risk
+                        </span>
+                      </li>
+                    ))}
+
+                    {/* Standard non-trigger ingredients in clean calm tone */}
+                    {generalProfile.standardBullets.map((item) => (
+                      <li
+                        key={`std-${item.id}`}
+                        className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F7FBFF] border border-[#E2EEF9] text-[#0F233A]"
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-[#8BA0B5] shrink-0 mt-1.5"
+                          aria-hidden="true"
+                        />
+                        <span className="text-xs sm:text-sm text-[#334155] leading-snug break-words">
+                          {item.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                {/* Optional Collapsible Source Labels Drawer */}
+                {generalProfile.sourceProducts.length > 0 && (
+                  <div className="pt-3 border-t border-[#E6EFF8]">
+                    <button
+                      type="button"
+                      onClick={() => setShowSources((v) => !v)}
+                      aria-expanded={showSources}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#155CC0] hover:text-[#1D6FD6] cursor-pointer"
+                    >
+                      <span>
+                        Referans alınan ürün etiketlerini {showSources ? 'gizle' : 'gör'} (
+                        {generalProfile.sourceProducts.length})
+                      </span>
+                      {showSources ? (
+                        <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    {showSources && (
+                      <ul className="mt-3 space-y-2.5">
+                        {generalProfile.sourceProducts.map((src) => (
                           <li
-                            key={tr.triggerId}
-                            className="p-3 rounded-xl bg-[#FEF2F2]/60 border border-[#FECACA] text-xs space-y-1"
+                            key={`${src.code}-${src.productName}`}
+                            className="p-3 rounded-xl bg-[#FAFBFD] border border-[#E6EFF8] text-xs space-y-1"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-[#991B1B]">{tr.label}</span>
-                              <span className="text-[#B91C1C] font-medium">
-                                {MECHANISM_LABELS[tr.mechanism].label}
+                              <span className="font-semibold text-[#0F233A]">
+                                {src.productName}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#688099]">
+                                {src.brands}
+                                {src.code ? ` · ${src.code}` : ''}
                               </span>
                             </div>
-                            <p className="text-[#455D75]">{tr.reason}</p>
-                            <p className="font-mono text-[11px] text-[#0F233A] bg-white/80 px-2.5 py-1 rounded break-words">
-                              Etiket kesiti: &ldquo;{tr.snippet}&rdquo;
+                            <p className="text-[11px] text-[#455D75] leading-relaxed break-words">
+                              {src.ingredientsText}
                             </p>
                           </li>
                         ))}
                       </ul>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[#688099]">İçindekiler Metni:</p>
-                    <p className="text-xs text-[#334155] leading-relaxed bg-[#F7FBFF] p-3.5 rounded-xl border border-[#E2EEF9] break-words">
-                      {renderHighlightedIngredients(product.ingredientsText!, product.triggers)}
-                    </p>
+                    )}
                   </div>
-                </>
-              )}
-            </article>
-          ))}
-        </div>
+                )}
+              </>
+            )}
+          </div>
+        </article>
       )}
     </div>
   );
