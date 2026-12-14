@@ -104,35 +104,59 @@ export function isTurkishIngredientText(rawText: string | null | undefined): boo
 
 /**
  * Splits a raw ingredient label into clean single-language bullet items while keeping
- * parenthetical groups (e.g., "Asitlik Düzenleyici (Sitrik Asit, Malik Asit)") intact.
+ * balanced parenthetical groups (e.g., "Asitlik Düzenleyici (Sitrik Asit, Malik Asit)") intact.
+ * Resilient to broken/unclosed OCR parentheses so trailing ingredients are never dropped.
  */
 export function splitIngredientsToBullets(rawText: string | null | undefined): string[] {
   const stripped = extractPrimaryIngredientSection(rawText);
   if (!stripped) return [];
 
-  const items: string[] = [];
+  const rawChunks: string[] = [];
   let current = '';
   let depth = 0;
 
   for (let i = 0; i < stripped.length; i++) {
     const ch = stripped[i];
     if (ch === '(' || ch === '[') {
-      depth += 1;
+      // Only enter nested mode if a matching closing bracket appears before another opening bracket (within 70 chars)
+      const closeCh = ch === '(' ? ')' : ']';
+      const nextClose = stripped.indexOf(closeCh, i + 1);
+      const nextOpen = stripped.indexOf(ch, i + 1);
+      if (
+        nextClose !== -1 &&
+        nextClose - i <= 70 &&
+        (nextOpen === -1 || nextClose < nextOpen)
+      ) {
+        depth += 1;
+      }
       current += ch;
     } else if (ch === ')' || ch === ']') {
       depth = Math.max(0, depth - 1);
       current += ch;
     } else if ((ch === ',' || ch === ';' || ch === '•') && depth === 0) {
-      const cleaned = cleanBulletItem(current);
-      if (cleaned) items.push(cleaned);
+      if (current.trim()) rawChunks.push(current.trim());
       current = '';
     } else {
       current += ch;
     }
   }
+  if (current.trim()) rawChunks.push(current.trim());
 
-  const tail = cleanBulletItem(current);
-  if (tail) items.push(tail);
+  const items: string[] = [];
+  for (let i = 0; i < rawChunks.length; i++) {
+    const chunk = rawChunks[i];
+    // If an OCR chunk is still overly long (> 160 chars), split unconditionally on commas/semicolons
+    if (chunk.length > 160) {
+      const subParts = chunk.split(/[,;•]+/);
+      for (let j = 0; j < subParts.length; j++) {
+        const cleaned = cleanBulletItem(subParts[j]);
+        if (cleaned) items.push(cleaned);
+      }
+    } else {
+      const cleaned = cleanBulletItem(chunk);
+      if (cleaned) items.push(cleaned);
+    }
+  }
 
   return items;
 }

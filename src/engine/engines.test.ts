@@ -806,4 +806,12 @@ test('productSummary strips trailing foreign translations, avoids Dutch/English 
   assert.equal(profile.riskBullets[0].label, 'Asitlik Düzenleyici (Sitrik Asit)');
   assert.equal(profile.standardBullets.length, 3);
   assert.ok(!profile.standardBullets.some((b) => /Glucose|Suiker|Voedingszuren/i.test(b.label)));
+
+  // Resilient to broken/unclosed OCR parentheses (e.g. iced tea label missing closing ")")
+  const brokenOcrBullets = splitIngredientsToBullets(
+    'İçindekiler: Su, Şeker, Siyah Çay Ekstraktı (%0.12, Asitlik Düzenleyici (Sitrik Asit), Bergamot Aroması, Antioksidan (Askorbik Asit).'
+  );
+  assert.ok(brokenOcrBullets.length >= 5);
+  assert.ok(brokenOcrBullets.some((b) => /Siyah Çay Ekstraktı/i.test(b)));
+  assert.ok(brokenOcrBullets.some((b) => /Sitrik Asit/i.test(b)));
 });
