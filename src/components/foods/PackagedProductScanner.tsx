@@ -107,11 +107,12 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
             res.products
           );
           if (!profile.hasIngredients) {
+            setOffResults([]);
             notify({
-              title: 'Etiket detayı eksik',
+              title: 'Ürün detayı bulunamadı',
               description:
-                'Bu ürün için kayıtlı açık içindekiler listesi bulunamadı; tahmini risk skoru üretilmedi.',
-              variant: 'info',
+                'Bu ürün için kayıtlı açık içindekiler etiketi bulunamadı. Farklı bir ürün adı veya barkod deneyebilirsiniz.',
+              variant: 'error',
             });
           } else if (profile.aggregatedTriggers.length > 0) {
             notify({
@@ -143,7 +144,8 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
 
   const generalProfile = useMemo(() => {
     if (offResults.length === 0 || !searchedQuery) return null;
-    return synthesizeGeneralProductProfile(searchedQuery, searchMode, offResults);
+    const profile = synthesizeGeneralProductProfile(searchedQuery, searchMode, offResults);
+    return profile.hasIngredients ? profile : null;
   }, [offResults, searchedQuery, searchMode]);
 
   return (

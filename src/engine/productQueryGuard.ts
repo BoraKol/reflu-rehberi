@@ -19,7 +19,25 @@ export type ProductQueryValidationResult =
     };
 
 const VALID_BARCODE_REGEX = /^\d{8,14}$/;
+const REPEATED_DIGITS_BARCODE_REGEX = /^(\d)\1+$/;
 const PURE_DIGITS_REGEX = /^[\d\s\-._]+$/;
+
+function isValidGs1CheckDigit(digits: string): boolean {
+  // Enforce standard GS1 / EAN-8 / UPC-A (12) / EAN-13 / GTIN-14 check digit
+  if (![8, 12, 13, 14].includes(digits.length)) return true;
+  let sum = 0;
+  let weight = 3;
+  for (let i = digits.length - 2; i >= 0; i--) {
+    sum += Number(digits[i]) * weight;
+    weight = weight === 3 ? 1 : 3;
+  }
+  const expected = (10 - (sum % 10)) % 10;
+  return expected === Number(digits[digits.length - 1]);
+}
+
+function isSequentialDigits(digits: string): boolean {
+  return '01234567890123456789'.includes(digits) || '98765432109876543210'.includes(digits);
+}
 const HAS_LETTER_REGEX = /[a-zçğıöşüA-ZÇĞİÖŞÜ]/;
 const VOWEL_REGEX = /[aeıioöuüyAEIİOÖUÜY]/;
 const REPEATED_CHAR_REGEX = /(.)\1{3,}/;
@@ -335,6 +353,19 @@ export function validatePackagedProductQuery(
   // Compact barcode check (allow spaces/hyphens inside barcodes like "869 0504 015505")
   const compactDigits = cleaned.replace(/[\s-]/g, '');
   if (VALID_BARCODE_REGEX.test(compactDigits)) {
+    if (
+      REPEATED_DIGITS_BARCODE_REGEX.test(compactDigits) ||
+      isSequentialDigits(compactDigits) ||
+      !isValidGs1CheckDigit(compactDigits)
+    ) {
+      return {
+        valid: false,
+        reason: 'invalid_number',
+        toastTitle: 'Geçersiz barkod numarası',
+        toastDescription:
+          'Girdiğiniz sayı geçerli bir ürün barkodu değil. Lütfen ambalaj üzerindeki gerçek barkodu (örn: 8690504015505) veya ürün adını girin.',
+      };
+    }
     return {
       valid: true,
       mode: 'barcode',

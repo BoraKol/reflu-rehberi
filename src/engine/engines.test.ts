@@ -711,7 +711,16 @@ test('validatePackagedProductQuery accepts real foods/barcodes and rejects numbe
     assert.equal(barcodeRes.cleaned, '8690504015505');
   }
 
-  for (const num of ['123', '42', '9999999', '1234567890123456']) {
+  for (const num of [
+    '123',
+    '42',
+    '9999999',
+    '7777777777777',
+    '0000000000000',
+    '1234567890123',
+    '8690504015509', // bad GS1 check digit
+    '1234567890123456',
+  ]) {
     const res = validatePackagedProductQuery(num);
     assert.equal(res.valid, false, `Expected invalid number: ${num}`);
     if (!res.valid) assert.equal(res.reason, 'invalid_number');

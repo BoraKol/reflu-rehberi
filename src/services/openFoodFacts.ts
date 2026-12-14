@@ -238,7 +238,8 @@ export async function searchPackagedProducts(
       return {
         products: [],
         mode,
-        warningTitle: 'Barkod eşleşmedi',
+        notFoundAsFood: true,
+        warningTitle: 'Ürün bulunamadı',
         warningDescription: `"${cleaned}" barkoduyla kayıtlı bir paketli gıda bulunamadı. Barkodu kontrol edebilir veya ürün adını yazabilirsiniz.`,
       };
     }
@@ -254,8 +255,28 @@ export async function searchPackagedProducts(
       };
     }
 
+    const rawBarcodeProduct = res.data.product as RawOffProduct;
+    const hasName = Boolean(
+      (rawBarcodeProduct.product_name_tr && rawBarcodeProduct.product_name_tr.trim()) ||
+        (rawBarcodeProduct.product_name && rawBarcodeProduct.product_name.trim())
+    );
+    const hasIngredients = Boolean(
+      (rawBarcodeProduct.ingredients_text_tr && rawBarcodeProduct.ingredients_text_tr.trim()) ||
+        (rawBarcodeProduct.ingredients_text && rawBarcodeProduct.ingredients_text.trim())
+    );
+
+    if (!hasName || !hasIngredients) {
+      return {
+        products: [],
+        mode,
+        notFoundAsFood: true,
+        warningTitle: 'Ürün detayı bulunamadı',
+        warningDescription: `"${cleaned}" barkodu için doğrulanmış ürün adı veya içindekiler etiketi bulunamadı. Ürün adını yazarak aramayı deneyebilirsiniz.`,
+      };
+    }
+
     const products = await mapRawOffProductsOffThread([
-      { ...(res.data.product as RawOffProduct), code: cleaned },
+      { ...rawBarcodeProduct, code: cleaned },
     ]);
     const result: SearchProductsResult = { products, mode };
     writeCache(cacheKey, result);
