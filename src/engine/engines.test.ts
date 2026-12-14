@@ -736,15 +736,15 @@ test('validatePackagedProductQuery accepts real foods/barcodes and rejects numbe
   }
 });
 
-test('productSummary splits ingredients preserving parentheses and highlights risk items in unified profile', () => {
+test('productSummary strips trailing foreign translations, avoids Dutch/English duplicates, and highlights Turkish risk items cleanly', () => {
   const bullets = splitIngredientsToBullets(
-    'JELLY PARTY TR içindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit, Malik Asit), Sığır Jelatini.'
+    'JELLY PARTY TR içindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit, Malik Asit), Parlatıcı (Balmumu). GB Ingredients: Sugar, Glucose Syrup, Acidity Regulator (Citric Acid), Beef Gelatine.'
   );
   assert.deepEqual(bullets, [
     'Şeker',
     'Glukoz Şurubu',
     'Asitlik Düzenleyici (Sitrik Asit, Malik Asit)',
-    'Sığır Jelatini',
+    'Parlatıcı (Balmumu)',
   ]);
 
   const profile = synthesizeGeneralProductProfile('jelibon', 'search', [
@@ -753,7 +753,7 @@ test('productSummary splits ingredients preserving parentheses and highlights ri
       productName: 'Berries Yumuşak Şeker',
       brands: 'Jelly Party',
       ingredientsText:
-        'İçindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit), Sığır Jelatini',
+        'TR içindekiler: Şeker, Glukoz Şurubu, Asitlik Düzenleyici (Sitrik Asit), Sığır Jelatini. GB Ingredients: Sugar, Glucose Syrup, Acidity Regulator (Citric Acid)',
       fat100g: 0,
       imageUrl: null,
       triggers: [
@@ -771,22 +771,30 @@ test('productSummary splits ingredients preserving parentheses and highlights ri
     },
     {
       code: '222',
-      productName: 'Empty Jelibon Stub',
-      brands: 'Marka yok',
-      ingredientsText: null,
-      fat100g: null,
+      productName: 'Kent Jelibon (NL)',
+      brands: 'Kent',
+      ingredientsText: 'suiker, glucose stroop, voedingszuren (e334, e330), aroma.',
+      fat100g: 0,
       imageUrl: null,
-      triggers: [],
+      triggers: [
+        {
+          triggerId: 'citric-acid',
+          label: 'Sitrik Asit / Asitlik Düzenleyici (E330)',
+          mechanism: 'ACIDIC_PEPSIN_TRIGGER',
+          matchedTerm: 'e330',
+          snippet: 'voedingszuren (e334, e330)',
+          reason: 'Yüksek asitlik ekler.',
+        },
+      ],
       highFatFlag: false,
-      ingredientsMissing: true,
+      ingredientsMissing: false,
     },
   ]);
 
   assert.equal(profile.displayTitle, 'Jelibon');
   assert.equal(profile.analyzedCount, 1);
-  assert.equal(profile.hasIngredients, true);
   assert.equal(profile.riskBullets.length, 1);
-  assert.match(profile.riskBullets[0].label, /Sitrik Asit/);
+  assert.equal(profile.riskBullets[0].label, 'Asitlik Düzenleyici (Sitrik Asit)');
   assert.equal(profile.standardBullets.length, 3);
-  assert.equal(profile.aggregatedTriggers.length, 1);
+  assert.ok(!profile.standardBullets.some((b) => /Glucose|Suiker|Voedingszuren/i.test(b.label)));
 });

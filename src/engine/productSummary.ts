@@ -34,8 +34,21 @@ export interface GeneralProductProfile {
   sourceProducts: OpenFoodFactsProduct[];
 }
 
-const INGREDIENTS_PREFIX_REGEX =
-  /^.*?\b(?:i[çc]indekiler|ingredients|zutaten|ingr[ée]dients|ingredientes)\s*:\s*/i;
+const TURKISH_HEADER_REGEX = /\b(?:tr\s+)?i[çc]indekiler\s*:\s*/i;
+const ANY_LEADING_HEADER_REGEX =
+  /^.*?\b(?:i[çc]indekiler|ingredients|zutaten|ingr[ée]dients|ingredi[ëe]nten|ingredientes|ingredienti)\s*:\s*/i;
+
+/**
+ * Detects a secondary foreign-language ingredient section embedded inside the
+ * same packaging text (e.g. "... Parlatıcı (Balmumu). GB Ingredients: Sugar...").
+ */
+const SECONDARY_FOREIGN_SECTION_REGEX =
+  /(?:[.;|/]\s*|\s+)(?:(?:GB|EN|UK|US|DE|FR|NL|BE|ES|IT|PT|PL|RO|BG|GR|RU|AR|SE|NO|DK|FI|CZ|HU|AZ|KZ)\s*[:/-]?\s*)?(?:ingredients|zutaten|ingr[ée]dients|ingredi[ëe]nten|ingredientes|ingredienti|sk[łl]adniki|sastojci|состав|съставки)\s*:/i;
+
+const TURKISH_FOOD_WORDS_REGEX =
+  /\b(?:seker|glukoz|glikoz|nisasta|suyu|tuz|yag|aroma|asitlik|duzenleyici|renklendirici|parlatici|jelatin|kivam|bugday|misir|sut|kakao|domates|salca|sitrik|elma|bitkisel|meyve|sebze|konsantre)\b/;
+const FOREIGN_NOISE_WORDS_REGEX =
+  /\b(?:suiker|voedingszuren|gemodificeerde|kleurstoffen|zuurteregelaar|zucker|wasser|zutaten|farine|sucre|azucar|flavourings|gelatine|acidity\s+regulator|modified\s+corn\s+starch|glucose\s+syrup)\b/;
 
 function capitalizeTr(text: string): string {
   if (!text) return '';
@@ -44,16 +57,57 @@ function capitalizeTr(text: string): string {
 }
 
 /**
- * Splits a raw ingredient label into clean bullet items while keeping
+ * Extracts only the Turkish (or primary single-language) segment of an ingredient
+ * label, stripping leading brand headers and cutting off trailing foreign-language
+ * translations (e.g., `. GB Ingredients: ...`, `. DE Zutaten: ...`).
+ */
+export function extractPrimaryIngredientSection(rawText: string | null | undefined): string {
+  if (!rawText) return '';
+  let text = rawText.replace(/\r?\n+/g, ' ').trim();
+  if (!text) return '';
+
+  // 1. If a Turkish "İçindekiler:" header exists, start right after it
+  const trHeader = TURKISH_HEADER_REGEX.exec(text);
+  if (trHeader && trHeader.index !== undefined) {
+    text = text.slice(trHeader.index + trHeader[0].length).trim();
+  } else {
+    text = text.replace(ANY_LEADING_HEADER_REGEX, '').trim();
+  }
+
+  // 2. Cut off any trailing secondary foreign-language block (e.g. ". GB Ingredients: ...")
+  const secondary = SECONDARY_FOREIGN_SECTION_REGEX.exec(text);
+  if (secondary && secondary.index !== undefined && secondary.index > 0) {
+    text = text.slice(0, secondary.index).trim();
+  }
+
+  // 3. Also cut off trailing country-code header without colon (e.g. ". GB Ingredients")
+  text = text.replace(/\.\s*(?:GB|EN|UK|DE|FR|NL|AR)\b.*$/i, '').trim();
+
+  return text;
+}
+
+/**
+ * Returns true if the cleaned ingredient text is written in Turkish so we avoid
+ * mixing Dutch/German/English product labels when Turkish labels are available.
+ */
+export function isTurkishIngredientText(rawText: string | null | undefined): boolean {
+  const section = extractPrimaryIngredientSection(rawText);
+  if (!section) return false;
+  const norm = normalizeTurkishForMatch(section);
+  const hasTurkishChars = /[çğıİöşüÇĞÖŞÜ]/.test(section);
+  const hasTurkishWords = TURKISH_FOOD_WORDS_REGEX.test(norm);
+  const hasForeignNoise = FOREIGN_NOISE_WORDS_REGEX.test(norm);
+  if (hasTurkishWords && !hasForeignNoise) return true;
+  if (hasTurkishChars && !hasForeignNoise) return true;
+  return false;
+}
+
+/**
+ * Splits a raw ingredient label into clean single-language bullet items while keeping
  * parenthetical groups (e.g., "Asitlik Düzenleyici (Sitrik Asit, Malik Asit)") intact.
  */
 export function splitIngredientsToBullets(rawText: string | null | undefined): string[] {
-  if (!rawText) return [];
-  const stripped = rawText
-    .replace(/\r?\n+/g, ' ')
-    .replace(INGREDIENTS_PREFIX_REGEX, '')
-    .trim();
-
+  const stripped = extractPrimaryIngredientSection(rawText);
   if (!stripped) return [];
 
   const items: string[] = [];
@@ -91,7 +145,8 @@ function cleanBulletItem(raw: string): string {
     .trim();
 
   if (cleaned.length < 2 || cleaned.length > 160) return '';
-  // Skip standalone allergen/storage disclaimers that are not actual ingredients
+  // Skip OCR nutrition/weight fragments that lack a real ingredient word (e.g., "25 g 0")
+  if (!/[a-zçğıöşüA-ZÇĞİÖŞÜ]{2,}/.test(cleaned)) return '';
   const norm = normalizeTurkishForMatch(cleaned);
   if (
     norm.startsWith('eser miktarda') ||
@@ -99,7 +154,9 @@ function cleanBulletItem(raw: string): string {
     norm.startsWith('serin ve kuru') ||
     norm.startsWith('gunes isigindan') ||
     norm.startsWith('may contain') ||
-    norm.startsWith('allergen')
+    norm.startsWith('allergen') ||
+    norm.startsWith('ingredients') ||
+    norm.startsWith('gb ingredients')
   ) {
     return '';
   }
@@ -107,7 +164,11 @@ function cleanBulletItem(raw: string): string {
   return capitalizeTr(cleaned);
 }
 
-function formatSearchDisplayTitle(query: string, mode: 'barcode' | 'search', products: OpenFoodFactsProduct[]): string {
+function formatSearchDisplayTitle(
+  query: string,
+  mode: 'barcode' | 'search',
+  products: OpenFoodFactsProduct[]
+): string {
   if (mode === 'barcode' && products[0]) {
     return products[0].productName;
   }
@@ -120,15 +181,22 @@ function formatSearchDisplayTitle(query: string, mode: 'barcode' | 'search', pro
 }
 
 /**
- * Synthesizes a single generalized, bulleted ingredient & reflux risk summary
- * from matched Open Food Facts products (dropping empty "İçindekiler eksik" clutter).
+ * Synthesizes a single generalized, single-language (Turkish-first), bulleted
+ * ingredient & reflux risk summary from matched Open Food Facts products.
  */
 export function synthesizeGeneralProductProfile(
   query: string,
   mode: 'barcode' | 'search',
   products: OpenFoodFactsProduct[]
 ): GeneralProductProfile {
-  const labeledProducts = products.filter((p) => !p.ingredientsMissing && Boolean(p.ingredientsText));
+  const allLabeled = products.filter(
+    (p) => !p.ingredientsMissing && Boolean(p.ingredientsText)
+  );
+
+  // When Turkish-labeled products exist, use ONLY Turkish labels so foreign
+  // duplicates (e.g., Dutch "Voedingszuren" or English "Acidity Regulator") never mix in.
+  const turkishLabeled = allLabeled.filter((p) => isTurkishIngredientText(p.ingredientsText));
+  const labeledProducts = turkishLabeled.length > 0 ? turkishLabeled : allLabeled;
   const sourceProducts = labeledProducts.length > 0 ? labeledProducts : products.slice(0, 1);
 
   const bulletMap = new Map<
@@ -140,7 +208,6 @@ export function synthesizeGeneralProductProfile(
     }
   >();
 
-  // Synthesize from up to 4 richest labeled products so the list stays concise and representative
   const sampleForIngredients = labeledProducts.slice(0, 4);
   for (let pIdx = 0; pIdx < sampleForIngredients.length; pIdx++) {
     const prod = sampleForIngredients[pIdx];
@@ -156,7 +223,6 @@ export function synthesizeGeneralProductProfile(
       const existing = bulletMap.get(key);
       if (existing) {
         existing.frequency += 1;
-        // Prefer slightly cleaner/Turkish-accented casing if shorter and clean
         if (label.length < existing.label.length && /[çğıöşüÇĞİÖŞÜ]/.test(label)) {
           existing.label = label;
         }
@@ -171,18 +237,19 @@ export function synthesizeGeneralProductProfile(
     }
   }
 
-  // Deduplicate aggregated clinical triggers across labeled products
+  // Deduplicate aggregated clinical triggers across chosen labels
   const triggerById = new Map<string, IngredientTriggerMatch>();
   for (let i = 0; i < labeledProducts.length; i++) {
-    for (let t = 0; t < labeledProducts[i].triggers.length; t++) {
-      const tr = labeledProducts[i].triggers[t];
+    const cleanedSection = extractPrimaryIngredientSection(labeledProducts[i].ingredientsText);
+    const rescanned = scanIngredientsForTriggers(cleanedSection, labeledProducts[i].fat100g);
+    for (let t = 0; t < rescanned.triggers.length; t++) {
+      const tr = rescanned.triggers[t];
       if (!triggerById.has(tr.triggerId)) {
         triggerById.set(tr.triggerId, tr);
       }
     }
   }
 
-  // Compute representative fat/100g across products with numeric fat
   const fatValues = sourceProducts
     .map((p) => p.fat100g)
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
@@ -203,7 +270,7 @@ export function synthesizeGeneralProductProfile(
     });
   }
 
-  const riskBullets: ProductIngredientBullet[] = [];
+  const rawRiskBullets: ProductIngredientBullet[] = [];
   const standardBullets: ProductIngredientBullet[] = [];
 
   for (const [key, entry] of bulletMap.entries()) {
@@ -215,13 +282,34 @@ export function synthesizeGeneralProductProfile(
       frequency: entry.frequency,
     };
     if (bullet.isRisk) {
-      riskBullets.push(bullet);
+      rawRiskBullets.push(bullet);
     } else {
       standardBullets.push(bullet);
     }
   }
 
-  riskBullets.sort((a, b) => b.frequency - a.frequency);
+  // Deduplicate risk bullets by trigger signature so the same risk (e.g., citric-acid)
+  // is never shown twice in different languages or near-duplicate phrasing.
+  rawRiskBullets.sort((a, b) => {
+    const aTr = /[çğıİöşüÇĞÖŞÜ]/.test(a.label) ? 1 : 0;
+    const bTr = /[çğıİöşüÇĞÖŞÜ]/.test(b.label) ? 1 : 0;
+    if (bTr !== aTr) return bTr - aTr;
+    return b.frequency - a.frequency;
+  });
+
+  const seenRiskSig = new Set<string>();
+  const riskBullets: ProductIngredientBullet[] = [];
+  for (let i = 0; i < rawRiskBullets.length; i++) {
+    const b = rawRiskBullets[i];
+    const sig = b.triggers
+      .map((t) => t.triggerId)
+      .sort()
+      .join('+');
+    if (sig && seenRiskSig.has(sig)) continue;
+    if (sig) seenRiskSig.add(sig);
+    riskBullets.push(b);
+  }
+
   standardBullets.sort((a, b) => b.frequency - a.frequency);
 
   return {
