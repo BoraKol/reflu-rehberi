@@ -1,4 +1,5 @@
 import { validatePackagedProductQuery } from '../engine/productQueryGuard';
+import { escapeRegex, normalizeTurkishForMatch } from '../lib/turkish';
 import type { OpenFoodFactsProduct } from '../types/reflux';
 import { scanIngredientsBatchInWorker } from '../workers/analyticsWorkerClient';
 
@@ -22,6 +23,8 @@ export interface SearchProductsResult {
   /** Gentle warning (invalid input, no match, or temporary upstream delay — never throws). */
   warningTitle?: string;
   warningDescription?: string;
+  /** True when the input did not match any genuine food/beverage product. */
+  notFoundAsFood?: boolean;
   /** True when the upstream service itself was temporarily unreachable. */
   serviceUnavailable?: boolean;
 }
@@ -145,6 +148,33 @@ async function mapRawOffProductsOffThread(
   }));
 }
 
+/**
+ * Ensures a returned Open Food Facts product genuinely matches the user's food
+ * query on word boundaries (prevents false substring matches like "ali" -> "Aliments"
+ * or arbitrary person/city names returning unrelated stub products).
+ */
+function matchesQueryAsFoodWord(query: string, prod: RawOffProduct): boolean {
+  const tokens = normalizeTurkishForMatch(query)
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0) return false;
+
+  const haystack = normalizeTurkishForMatch(
+    `${prod.product_name_tr ?? ''} ${prod.product_name ?? ''} ${prod.brands ?? ''}`
+  );
+  if (!haystack) return false;
+
+  return tokens.some((token) => {
+    const boundaryRe = new RegExp(`(?:^|\\s)${escapeRegex(token)}(?:\\s|$)`);
+    if (boundaryRe.test(haystack)) return true;
+    // Allow Turkish inflected stem prefix match for longer food words (>= 4 chars, e.g. "çorba" -> "çorbası")
+    if (token.length >= 4) {
+      const stemRe = new RegExp(`(?:^|\\s)${escapeRegex(token)}`);
+      return stemRe.test(haystack);
+    }
+    return false;
+  });
+}
 export function isLikelyBarcode(query: string): boolean {
   return /^\d{8,14}$/.test(query.trim().replace(/[\s-]/g, ''));
 }
@@ -232,17 +262,21 @@ export async function searchPackagedProducts(
     return result;
   }
 
-  // Text search: use world.openfoodfacts.org with minimal `fields` (high uptime, small payload)
-  // and automatically fail over to tr.openfoodfacts.org if world returns transient 5xx/timeout.
+  // Text search: use world.openfoodfacts.org with minimal `fields` (small payload)
+  // and automatically fail over to tr.openfoodfacts.org (plus one brief retry on transient 503).
   const encoded = encodeURIComponent(cleaned);
   const endpoints = [
+    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`,
+    `https://tr.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`,
     `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
-    `https://tr.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
   ];
 
   let payload: Record<string, unknown> | null = null;
   for (let i = 0; i < endpoints.length; i++) {
     if (externalSignal?.aborted) return { products: [], mode };
+    if (i === 2) {
+      await new Promise((r) => setTimeout(r, 500));
+    }
     const res = await fetchJsonWithTimeout(endpoints[i], externalSignal);
     if (res.ok && res.data) {
       payload = res.data;
@@ -268,21 +302,34 @@ export async function searchPackagedProducts(
   const rawProducts: RawOffProduct[] = Array.isArray(payload.products)
     ? (payload.products as RawOffProduct[])
     : [];
-  const validProducts = rawProducts.filter((p) =>
-    Boolean((p.product_name_tr && p.product_name_tr.trim()) || (p.product_name && p.product_name.trim()))
+  const validProducts = rawProducts.filter(
+    (p) =>
+      Boolean(
+        (p.product_name_tr && p.product_name_tr.trim()) ||
+          (p.product_name && p.product_name.trim())
+      ) && matchesQueryAsFoodWord(cleaned, p)
   );
 
-  if (validProducts.length === 0) {
+  // Require at least one labeled product in generic text search so random non-food
+  // words (e.g., person names or cities) never render an empty "İçindekiler eksik" card.
+  const labeledMatches = validProducts.filter((p) =>
+    Boolean(
+      (p.ingredients_text_tr && p.ingredients_text_tr.trim()) ||
+        (p.ingredients_text && p.ingredients_text.trim())
+    )
+  );
+
+  if (labeledMatches.length === 0) {
     return {
       products: [],
       mode,
-      warningTitle: 'Eşleşen paketli gıda bulunamadı',
-      warningDescription:
-        'Girdiğiniz ifade bir yiyecek/içecek adıyla eşleşmedi. Lütfen geçerli bir paketli ürün adı (örn: jelibon, domates çorbası, soğuk çay) veya barkod yazın.',
+      notFoundAsFood: true,
+      warningTitle: 'Geçerli bir yiyecek veya içecek bulunamadı',
+      warningDescription: `"${cleaned}" bir paketli yiyecek/içecek ürünü olarak eşleşmedi. Lütfen gerçek bir gıda adı (örn: jelibon, domates çorbası, soğuk çay) veya 8–14 haneli barkod girin.`,
     };
   }
 
-  const mapped = await mapRawOffProductsOffThread(validProducts);
+  const mapped = await mapRawOffProductsOffThread(labeledMatches);
   const result: SearchProductsResult = { products: mapped, mode };
   writeCache(cacheKey, result);
   return result;

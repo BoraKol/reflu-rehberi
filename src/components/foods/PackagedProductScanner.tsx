@@ -50,14 +50,16 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
       const raw = queryOverride ?? offQuery;
       if (queryOverride !== undefined) setOffQuery(queryOverride);
 
-      // Client-side guard: warn via toast for numbers, symbols, gibberish, or non-food text without throwing
+      // Client-side guard: show error toast for non-food, numbers, symbols, or gibberish without throwing
       const validation = validatePackagedProductQuery(raw);
       if (!validation.valid) {
         setOffNotice(null);
+        setOffResults([]);
+        setOffSearchedOnce(false);
         notify({
           title: validation.toastTitle,
           description: validation.toastDescription,
-          variant: 'warning',
+          variant: 'error',
           durationMs: 5000,
           tag: 'reflu-product-query-invalid',
         });
@@ -87,16 +89,16 @@ export const PackagedProductScanner = memo(function PackagedProductScanner() {
           notify({
             title: res.warningTitle,
             description: res.warningDescription,
-            variant: 'warning',
+            variant: res.notFoundAsFood ? 'error' : 'warning',
             durationMs: 5000,
             tag: 'reflu-product-search-warn',
           });
         } else if (res.products.length === 0) {
           notify({
-            title: 'Eşleşen paketli gıda bulunamadı',
+            title: 'Geçerli bir yiyecek veya içecek bulunamadı',
             description:
               'Lütfen geçerli bir paketli yiyecek/içecek adı veya 8–14 haneli barkod numarası deneyin.',
-            variant: 'warning',
+            variant: 'error',
           });
         } else {
           const profile = synthesizeGeneralProductProfile(

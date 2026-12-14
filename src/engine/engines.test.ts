@@ -729,7 +729,7 @@ test('validatePackagedProductQuery accepts real foods/barcodes and rejects numbe
     if (!res.valid) assert.equal(res.reason, 'gibberish');
   }
 
-  for (const nonFood of ['araba', 'telefon', 'bilgisayar', 'merhaba', 'test']) {
+  for (const nonFood of ['ali', 'ayşe', 'istanbul', 'araba', 'telefon', 'bilgisayar', 'merhaba', 'test']) {
     const res = validatePackagedProductQuery(nonFood);
     assert.equal(res.valid, false, `Expected non-food: ${nonFood}`);
     if (!res.valid) assert.equal(res.reason, 'non_food');
