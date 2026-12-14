@@ -62,38 +62,58 @@ const CountdownPanel = memo(function CountdownPanel({
   const dashOffset = RING_CIRCUMFERENCE * (1 - progressRatio);
 
   return (
-    <div className="lg:col-span-4 bg-[#F7FBFF] border-t lg:border-t-0 lg:border-l border-[#E2EEF9] p-5 sm:p-8 flex flex-col items-center justify-center">
-      <div className="relative w-40 h-40 flex items-center justify-center">
-        <svg className="w-40 h-40 -rotate-90" viewBox="0 0 148 148" aria-hidden="true">
+    <div className="lg:col-span-4 bg-gradient-to-b from-[#F4F9FF] to-[#EBF4FF]/65 border-t lg:border-t-0 lg:border-l border-[#E2EEF9] p-5 sm:p-8 flex flex-col items-center justify-center">
+      <div className="relative w-44 h-44 flex items-center justify-center">
+        <svg className="w-44 h-44 -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <linearGradient id="sleepShieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={isSafeNow ? '#10B981' : '#1D6FD6'} />
+              <stop offset="100%" stopColor={isSafeNow ? '#047857' : '#38BDF8'} />
+            </linearGradient>
+          </defs>
+          {/* Subtle outer clock halo */}
           <circle
-            cx="74"
-            cy="74"
+            cx="80"
+            cy="80"
+            r="74"
+            fill="none"
+            stroke="#DCE7F3"
+            strokeWidth="1"
+            strokeDasharray="2 6"
+          />
+          <circle
+            cx="80"
+            cy="80"
             r={RING_RADIUS}
             fill="none"
             stroke="#DCE7F3"
-            strokeWidth="8"
+            strokeWidth="9"
           />
           <circle
-            cx="74"
-            cy="74"
+            cx="80"
+            cy="80"
             r={RING_RADIUS}
             fill="none"
-            stroke={isSafeNow ? '#047857' : '#1D6FD6'}
-            strokeWidth="8"
+            stroke="url(#sleepShieldGrad)"
+            strokeWidth="9"
             strokeLinecap="round"
             strokeDasharray={RING_CIRCUMFERENCE}
             strokeDashoffset={lastMealTimestamp ? dashOffset : RING_CIRCUMFERENCE}
             className="transition-[stroke-dashoffset] duration-500 ease-out"
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
           {!lastMealTimestamp ? (
             <>
-              <span className="text-xs text-[#455D75]">Beklemede</span>
-              <span className="font-mono tabular-nums text-xl font-semibold text-[#0F233A] mt-0.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#688099]">
+                Beklemede
+              </span>
+              <span className="font-mono tabular-nums text-2xl font-bold text-[#0F233A] mt-0.5">
                 {windowHours}:00:00
               </span>
-              <span className="text-[11px] text-[#688099] mt-0.5">Başlatılmadı</span>
+              <span className="mt-1 px-2 py-0.5 rounded-full bg-white border border-[#DCE7F3] text-[10px] font-medium text-[#688099]">
+                Başlatılmadı
+              </span>
             </>
           ) : isSafeNow ? (
             <>
@@ -105,14 +125,15 @@ const CountdownPanel = memo(function CountdownPanel({
             </>
           ) : (
             <>
-              <span className="text-[11px] text-[#455D75]">Kalan süre</span>
+              <span className="text-[11px] font-medium text-[#455D75]">Kalan süre</span>
               <span
                 data-testid="shield-countdown"
-                className="font-mono tabular-nums text-xl font-semibold text-[#0F233A] mt-0.5"
+                className="font-mono tabular-nums text-2xl font-bold text-[#0F233A] mt-0.5"
               >
                 {formatCountdown(remainingMs)}
               </span>
-              <span className="text-[11px] text-[#155CC0] font-medium mt-0.5">
+              <span className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#EBF4FF] text-[10px] text-[#155CC0] font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D6FD6] animate-pulse" aria-hidden="true" />
                 Sayaç aktif
               </span>
             </>
@@ -124,20 +145,20 @@ const CountdownPanel = memo(function CountdownPanel({
         {safeBedtimeMs ? (
           <p
             data-testid="safe-bedtime-display"
-            className="text-sm font-medium text-[#0F233A] tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#CBE0FA] text-xs font-medium text-[#0F233A] tabular-nums shadow-2xs"
           >
             Hedeflenen saat:{' '}
-            <span className="font-mono font-semibold text-[#155CC0]">
+            <span className="font-mono font-bold text-[#155CC0]">
               {formatClockHHMM(safeBedtimeMs)}
             </span>
           </p>
         ) : (
-          <p className="text-xs text-[#688099] max-w-[200px]">
+          <p className="text-xs text-[#688099] max-w-[210px] leading-relaxed">
             Yemeği bitirdiğinde hedeflediğin yatış saati burada hesaplanır
           </p>
         )}
         {lastMealTimestamp && (
-          <p className="text-xs text-[#688099] mt-1 tabular-nums">
+          <p className="text-xs text-[#688099] mt-1.5 tabular-nums">
             Son öğün: {formatClockHHMM(lastMealTimestamp)}
           </p>
         )}

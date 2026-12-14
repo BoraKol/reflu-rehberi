@@ -30,36 +30,36 @@ export const DataBackupNotice = memo(function DataBackupNotice({
   return (
     <aside
       aria-label="Veri gizliliği politikası ve yerel JSON yedekleme"
-      className="no-print bg-[#F7FBFF] border border-[#DCE7F3] rounded-xl px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      className="no-print bg-white border border-[#DCE7F3] rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-[0_6px_18px_-14px_rgba(15,35,58,0.16)]"
     >
       <div className="flex items-start gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-lg bg-[#EBF4FF] text-[#1D6FD6] flex items-center justify-center shrink-0 mt-0.5">
+        <div className="w-9 h-9 rounded-xl bg-[#EBF4FF] border border-[#CBE0FA] text-[#1D6FD6] flex items-center justify-center shrink-0 mt-0.5">
           <ShieldCheck className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 space-y-1">
-          <p className="text-xs font-semibold text-[#0F233A]">
-            Veri Gizliliği Politikası ile Uyumlu Yerel Yedekleme
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold text-[#0F233A]">
+              Yerel JSON Yedekleme
+            </p>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F0F6FC] border border-[#DCE7F3] font-mono tabular-nums text-[11px] font-medium text-[#155CC0]">
+              {logCount} kayıt · {assessmentCount} tarama
+            </span>
+          </div>
           <p className="text-xs text-[#455D75] leading-relaxed">
-            Bu indirme aracı, uygulamanın{' '}
             {onOpenPrivacyPolicy ? (
               <button
                 type="button"
                 onClick={onOpenPrivacyPolicy}
                 className="font-semibold text-[#155CC0] underline underline-offset-2 hover:text-[#1D6FD6] cursor-pointer"
               >
-                veri gizliliği politikası
+                Gizlilik politikamız
               </button>
             ) : (
-              <span className="font-medium text-[#0F233A]">
-                veri gizliliği politikası
-              </span>
+              <span className="font-medium text-[#0F233A]">Gizlilik politikamız</span>
             )}{' '}
-            ile tam uyumlu şekilde tasarlanmıştır: sağlık verileriniz hiçbir şekilde uygulama içinde veya tarayıcınızda saklanmaz. Tüm kayıtlarınızı ({logCount} günlük kaydı, {assessmentCount} değerlendirme) bilgisayarınıza yerel olarak{' '}
-            <span className="font-medium text-[#0F233A]">
-              şifrelenmemiş JSON dosyası
-            </span>{' '}
-            halinde indirebilirsiniz; indirdiğiniz dosyayı yalnızca güvendiğiniz cihazda saklamanız önerilir.
+            gereği veriler tarayıcıda saklanmaz. Tüm kayıtlarınızı cihazınıza{' '}
+            <span className="font-medium text-[#0F233A]">şifrelenmemiş JSON</span> olarak
+            indirebilirsiniz; dosyayı güvendiğiniz cihazda saklamanız önerilir.
           </p>
         </div>
       </div>
@@ -67,7 +67,7 @@ export const DataBackupNotice = memo(function DataBackupNotice({
       <button
         type="button"
         onClick={handleDownload}
-        className="inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-lg border border-[#C6D9ED] bg-white text-xs font-semibold text-[#155CC0] hover:bg-[#EBF4FF] transition-colors whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+        className="inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-xl border border-[#C6D9ED] bg-[#F7FBFF] text-xs font-semibold text-[#155CC0] hover:bg-[#EBF4FF] hover:border-[#1D6FD6] transition-all whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
       >
         <Download className="w-4 h-4 text-[#1D6FD6]" aria-hidden="true" />
         Verimi İndir

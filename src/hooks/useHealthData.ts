@@ -56,30 +56,41 @@ export function useHealthData({
       }
     });
 
-    const unsub = repository.subscribe(user.uid, {
-      onSettings: (sleepShield) => {
-        if (active) setCloudState((prev) => ({ ...prev, sleepShield }));
-      },
-      onLogs: (logs) => {
-        if (active) setCloudState((prev) => ({ ...prev, logs }));
-      },
-      onAssessments: (assessments) => {
-        if (active) setCloudState((prev) => ({ ...prev, assessments }));
-      },
-      onError: () => {
-        if (active) {
-          notify({
-            title: 'Veri erişim hatası',
-            description: 'Kişisel kayıtlarınıza erişilirken bir sorun oluştu.',
-            variant: 'error',
-          });
-        }
-      },
-    });
+    let unsub: (() => void) | undefined;
+    try {
+      unsub = repository.subscribe(user.uid, {
+        onSettings: (sleepShield) => {
+          if (active) setCloudState((prev) => ({ ...prev, sleepShield }));
+        },
+        onLogs: (logs) => {
+          if (active) setCloudState((prev) => ({ ...prev, logs }));
+        },
+        onAssessments: (assessments) => {
+          if (active) setCloudState((prev) => ({ ...prev, assessments }));
+        },
+        onError: () => {
+          if (active) {
+            notify({
+              title: 'Veri erişim hatası',
+              description: 'Kişisel kayıtlarınıza erişilirken bir sorun oluştu.',
+              variant: 'error',
+            });
+          }
+        },
+      });
+    } catch {
+      if (active) {
+        notify({
+          title: 'Oturum senkronizasyonu bekleniyor',
+          description: 'Veri bağlantısı yenilenemedi; sayfayı yenileyerek tekrar deneyebilirsiniz.',
+          variant: 'warning',
+        });
+      }
+    }
 
     return () => {
       active = false;
-      unsub();
+      unsub?.();
     };
   }, [user, emailVerified, notify, repository]);
 

@@ -274,21 +274,64 @@ export const WeeklyGerdLprMiniChart = memo(function WeeklyGerdLprMiniChart({
 
       {/* Interactive Recharts Mini Area Comparison */}
       {comparison.totalLogs7d === 0 ? (
-        <div className="h-44 rounded-xl bg-[#F7FBFF] border border-[#E6EFF8] flex flex-col items-center justify-center text-center px-4 gap-2">
-          <p className="text-sm font-medium text-[#0F233A]">
-            Son 7 güne ait henüz kayıt bulunmuyor
-          </p>
-          <p className="text-xs text-[#688099] max-w-md">
-            Öğün ve belirti notu ekledikçe GERD (mide) ve LPR (boğaz) yoğunluğunun gün içindeki artış veya azalışı bu grafikte otomatik çizilir.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('logger')}
-            className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1D6FD6] text-white text-xs font-medium hover:bg-[#1659B3] cursor-pointer"
+        <div className="relative overflow-hidden min-h-[196px] rounded-xl bg-gradient-to-b from-[#F7FBFF] to-[#F0F7FF]/70 border border-dashed border-[#C6D9ED] flex flex-col items-center justify-center text-center px-4 py-6 gap-2.5">
+          {/* Decorative ghost dual-axis curve preview */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 600 160"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
           >
-            <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-            İlk Kaydı Ekle
-          </button>
+            <path
+              d="M0 130 C 90 118, 150 68, 240 86 C 330 104, 410 42, 500 72 C 550 88, 575 76, 600 66 L 600 160 L 0 160 Z"
+              fill="#DBEAFE"
+              fillOpacity="0.45"
+            />
+            <path
+              d="M0 130 C 90 118, 150 68, 240 86 C 330 104, 410 42, 500 72 C 550 88, 575 76, 600 66"
+              fill="none"
+              stroke="#1D6FD6"
+              strokeOpacity="0.35"
+              strokeWidth="2"
+              strokeDasharray="5 5"
+            />
+            <path
+              d="M0 142 C 110 132, 180 104, 270 112 C 360 120, 440 88, 530 102 C 565 108, 585 100, 600 96"
+              fill="none"
+              stroke="#B45309"
+              strokeOpacity="0.32"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+            />
+          </svg>
+
+          <div className="relative z-10 flex flex-col items-center gap-2 max-w-md">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#DCE7F3] text-[11px] font-medium text-[#455D75] shadow-2xs">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-[#1D6FD6]" aria-hidden="true" />
+                LPR
+              </span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-[#B45309]" aria-hidden="true" />
+                GERD
+              </span>
+            </div>
+            <p className="text-sm font-semibold text-[#0F233A]">
+              Son 7 güne ait henüz kayıt bulunmuyor
+            </p>
+            <p className="text-xs text-[#455D75] leading-relaxed">
+              Öğün ve belirti notu ekledikçe GERD (mide) ve LPR (boğaz) yoğunluğunun gün içindeki eğilimi burada otomatik çizilir.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('logger')}
+              className="mt-1 inline-flex items-center gap-1.5 min-h-9 px-4 py-2 rounded-xl bg-[#1D6FD6] text-white text-xs font-medium hover:bg-[#1659B3] shadow-xs transition-colors cursor-pointer"
+            >
+              <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
+              İlk Kaydı Ekle
+            </button>
+          </div>
         </div>
       ) : (
         <div className="w-full h-48">

@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { LogIn, Plus } from 'lucide-react';
+import { Activity, ClipboardList, Clock, LogIn, Plus } from 'lucide-react';
 import { useDashboardAnalytics } from '../hooks/useWorkerAnalytics';
 import { getTodayLocalDateStr } from '../lib/time';
 import {
@@ -244,7 +244,12 @@ export const DashboardView = memo(function DashboardView({
       >
         <div className="p-4 sm:p-6 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-medium text-[#688099]">Bugünkü Kayıtlar</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#688099]">Bugünkü Kayıtlar</p>
+              <span className="w-7 h-7 rounded-lg bg-[#EBF4FF] text-[#1D6FD6] flex items-center justify-center shrink-0">
+                <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
             <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#0F233A]">
               {todayLogsCount}
             </p>
@@ -259,9 +264,14 @@ export const DashboardView = memo(function DashboardView({
 
         <div className="p-4 sm:p-6 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-medium text-[#688099]">
-              Son Belirti Profili (RSI / GERD)
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#688099]">
+                Son Belirti Profili (RSI / GERD)
+              </p>
+              <span className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center shrink-0">
+                <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
             {latestAssessment ? (
               <div className="mt-2">
                 <p className="text-base font-semibold text-[#0F233A]">
@@ -289,9 +299,14 @@ export const DashboardView = memo(function DashboardView({
 
         <div className="p-4 sm:p-6 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-medium text-[#688099]">
-              Ortalama Yemek–Uyku Aralığı
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#688099]">
+                Ortalama Yemek–Uyku Aralığı
+              </p>
+              <span className="w-7 h-7 rounded-lg bg-[#FFFBEB] text-[#B45309] flex items-center justify-center shrink-0">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
             <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#0F233A]">
               {sleepStats.avgMealToSleepMinutes !== null
                 ? `${Math.floor(sleepStats.avgMealToSleepMinutes / 60)} sa ${
